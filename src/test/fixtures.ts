@@ -1,0 +1,25 @@
+import type { Appointment } from '@/api/hooks';
+
+const inDays = (days: number) => new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString();
+
+export const pets = [
+  { id: 'pet-1', name: 'Biscuit', species: 'DOG' as const, breed: 'Cavoodle', birthDate: '2021-03-14', weightKg: 8.4 },
+  { id: 'pet-2', name: 'Miso', species: 'CAT' as const, breed: 'Domestic Shorthair', birthDate: '2019-11-02', weightKg: 4.6 },
+];
+
+export const clinics = [
+  { id: 'clinic-1', name: 'Harbour Road Vet', suburb: 'Newtown', phone: '+61 2 5550 0101' },
+];
+
+export function makeAppointment(overrides: Partial<Appointment> = {}): Appointment {
+  return {
+    id: 'appt-1',
+    startsAt: inDays(2),
+    reason: 'VACCINATION',
+    notes: null,
+    status: 'BOOKED',
+    pet: { id: 'pet-1', name: 'Biscuit', species: 'DOG' },
+    clinic: clinics[0],
+    ...overrides,
+  };
+}

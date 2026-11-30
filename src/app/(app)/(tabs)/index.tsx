@@ -1,0 +1,98 @@
+import { router } from 'expo-router';
+import { ScrollView, StyleSheet, View } from 'react-native';
+
+import { useAppointments, useMe, usePets } from '@/api/hooks';
+import { AppointmentCard } from '@/components/appointment-card';
+import { AppText, Button, Card, LoadingView, MessageView, Screen, Section } from '@/components/kit';
+import { Spacing } from '@/constants/theme';
+import { formatAge, isUpcoming, speciesEmoji } from '@/lib/format';
+
+export default function HomeScreen() {
+  const me = useMe();
+  const pets = usePets();
+  const appointments = useAppointments();
+
+  const refetchAll = () => {
+    void me.refetch();
+    void pets.refetch();
+    void appointments.refetch();
+  };
+
+  // isPending is true only when there is no data at all (not even cached data).
+  if (pets.isPending || appointments.isPending) {
+    // Offline with an empty cache: the queries are paused, not failing.
+    if (pets.fetchStatus === 'paused' || appointments.fetchStatus === 'paused') {
+      return (
+        <MessageView
+          title="You're offline"
+          body="Connect once to load your pets. After that they are available offline."
+        />
+      );
+    }
+    return <LoadingView label="Loading your pets…" />;
+  }
+
+  if (pets.isError || appointments.isError) {
+    return (
+      <MessageView
+        title="We couldn't load your pets"
+        body="Check that the API is running (npm run server), then try again."
+        actionTitle="Try again"
+        onAction={refetchAll}
+      />
+    );
+  }
+
+  const next = appointments.data.find((a) => isUpcoming(a));
+  const firstName = me.data?.name.split(' ')[0];
+
+  return (
+    <Screen
+      refreshing={pets.isRefetching || appointments.isRefetching}
+      onRefresh={refetchAll}>
+      <AppText variant="title" accessibilityRole="header">
+        {firstName ? `Hi ${firstName}` : 'Hi there'}
+      </AppText>
+
+      <Section title="Next appointment">
+        {next ? (
+          <AppointmentCard appointment={next} />
+        ) : (
+          <Card>
+            <AppText muted>Nothing booked. Book a visit when you’re ready.</AppText>
+          </Card>
+        )}
+        <Button testID="book-button" title="Book an appointment" onPress={() => router.push('/book')} />
+      </Section>
+
+      <Section title="Your pets">
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.pets}>
+          {pets.data.map((pet) => (
+            <Card
+              key={pet.id}
+              style={styles.pet}
+              accessibilityLabel={`${pet.name}, ${pet.breed}`}
+              onPress={() => router.push({ pathname: '/pet/[id]', params: { id: pet.id } })}>
+              <AppText style={styles.emoji}>{speciesEmoji(pet.species)}</AppText>
+              <View>
+                <AppText variant="heading">{pet.name}</AppText>
+                <AppText variant="caption" muted numberOfLines={1}>
+                  {pet.breed}
+                </AppText>
+                <AppText variant="caption" muted>
+                  {formatAge(pet.birthDate)}
+                </AppText>
+              </View>
+            </Card>
+          ))}
+        </ScrollView>
+      </Section>
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  pets: { gap: Spacing.three, paddingRight: Spacing.three },
+  pet: { width: 150 },
+  emoji: { fontSize: 36, lineHeight: 44 },
+});

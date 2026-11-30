@@ -1,0 +1,82 @@
+"""
+PawPortal demo schema. This file is the single source of truth:
+the mock server serves it and GraphQL Codegen reads it.
+"""
+enum Species {
+  DOG
+  CAT
+  RABBIT
+  BIRD
+  OTHER
+}
+
+enum AppointmentStatus {
+  BOOKED
+  CANCELLED
+  COMPLETED
+}
+
+enum AppointmentReason {
+  CHECKUP
+  VACCINATION
+  DENTAL
+  SURGERY_CONSULT
+  OTHER
+}
+
+type Owner {
+  id: ID!
+  name: String!
+  email: String!
+}
+
+type Clinic {
+  id: ID!
+  name: String!
+  suburb: String!
+  phone: String!
+}
+
+type Pet {
+  id: ID!
+  name: String!
+  species: Species!
+  breed: String!
+  "ISO date, e.g. 2021-03-14"
+  birthDate: String!
+  weightKg: Float!
+  appointments: [Appointment!]!
+}
+
+type Appointment {
+  id: ID!
+  pet: Pet!
+  clinic: Clinic!
+  "ISO 8601 date-time"
+  startsAt: String!
+  reason: AppointmentReason!
+  notes: String
+  status: AppointmentStatus!
+}
+
+input BookAppointmentInput {
+  petId: ID!
+  clinicId: ID!
+  startsAt: String!
+  reason: AppointmentReason!
+  notes: String
+}
+
+type Query {
+  me: Owner!
+  pets: [Pet!]!
+  pet(id: ID!): Pet
+  appointments: [Appointment!]!
+  appointment(id: ID!): Appointment
+  clinics: [Clinic!]!
+}
+
+type Mutation {
+  bookAppointment(input: BookAppointmentInput!): Appointment!
+  cancelAppointment(id: ID!): Appointment!
+}

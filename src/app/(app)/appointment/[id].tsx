@@ -1,0 +1,121 @@
+import * as Linking from 'expo-linking';
+import { useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
+import { Platform, StyleSheet } from 'react-native';
+
+import { useAppointment, useCancelAppointment } from '@/api/hooks';
+import { StatusBadge } from '@/components/appointment-card';
+import {
+  AppText,
+  Button,
+  Card,
+  confirmAction,
+  LoadingView,
+  MessageView,
+  Row,
+  Screen,
+} from '@/components/kit';
+import { useTheme } from '@/hooks/use-theme';
+import { formatDateTime, isUpcoming, reasonLabel, speciesEmoji } from '@/lib/format';
+import { scheduleAppointmentReminder } from '@/notifications';
+
+export default function AppointmentScreen() {
+  const theme = useTheme();
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { data: appointment, isPending, isError, refetch, isRefetching, fetchStatus } = useAppointment(id);
+  const cancel = useCancelAppointment();
+  const [reminderNote, setReminderNote] = useState<string | null>(null);
+
+  if (isPending) {
+    return fetchStatus === 'paused' ? (
+      <MessageView title="You're offline" body="This appointment hasn't been saved on this device yet." />
+    ) : (
+      <LoadingView />
+    );
+  }
+  if (isError) {
+    return (
+      <MessageView title="We couldn't load this appointment" actionTitle="Try again" onAction={() => void refetch()} />
+    );
+  }
+  if (!appointment) {
+    return <MessageView title="Appointment not found" body="This link may be out of date." />;
+  }
+
+  const canCancel = isUpcoming(appointment);
+
+  return (
+    <Screen refreshing={isRefetching} onRefresh={() => void refetch()}>
+      <Row style={styles.between}>
+        <AppText variant="title" accessibilityRole="header" style={styles.flex}>
+          {speciesEmoji(appointment.pet.species)} {appointment.pet.name}
+        </AppText>
+        <StatusBadge appointment={appointment} />
+      </Row>
+
+      <Card>
+        <AppText variant="heading">{reasonLabel(appointment.reason)}</AppText>
+        <AppText>{formatDateTime(appointment.startsAt)}</AppText>
+        {appointment.notes ? <AppText muted>{appointment.notes}</AppText> : null}
+      </Card>
+
+      <Card>
+        <AppText variant="heading">{appointment.clinic.name}</AppText>
+        <AppText muted>{appointment.clinic.suburb}</AppText>
+        <Button
+          title={`Call ${appointment.clinic.phone}`}
+          variant="secondary"
+          onPress={() => void Linking.openURL(`tel:${appointment.clinic.phone.replace(/\s/g, '')}`)}
+        />
+      </Card>
+
+      {canCancel && Platform.OS !== 'web' ? (
+        <Card>
+          <AppText muted>
+            A reminder is sent one hour before. To see one now, send a test: lock the phone or go
+            home, then tap the notification to come straight back here.
+          </AppText>
+          <Button
+            title="Send a test reminder in 5 seconds"
+            variant="secondary"
+            onPress={async () => {
+              const scheduled = await scheduleAppointmentReminder(appointment, { inSeconds: 5 });
+              setReminderNote(
+                scheduled ? 'Reminder on its way.' : 'Turn on notifications in Settings to get reminders.',
+              );
+            }}
+          />
+          {reminderNote ? <AppText variant="caption">{reminderNote}</AppText> : null}
+        </Card>
+      ) : null}
+
+      {cancel.isError ? (
+        <AppText color={theme.danger} accessibilityRole="alert">
+          The appointment wasn’t cancelled. Try again.
+        </AppText>
+      ) : null}
+
+      {canCancel ? (
+        <Button
+          testID="cancel-appointment"
+          title="Cancel appointment"
+          variant="danger"
+          onPress={() =>
+            confirmAction({
+              title: 'Cancel this appointment?',
+              message: `${appointment.pet.name}, ${formatDateTime(appointment.startsAt)}`,
+              confirmLabel: 'Cancel appointment',
+              // Optimistic: the status flips at once; it rolls back if the server refuses.
+              onConfirm: () => cancel.mutate(appointment.id),
+            })
+          }
+        />
+      ) : null}
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  between: { justifyContent: 'space-between' },
+  flex: { flex: 1 },
+});

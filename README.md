@@ -1,56 +1,108 @@
-# Welcome to your Expo app 👋
+# PawPortal
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+A demo pet-owner app for a veterinary clinic group, built to learn and show a modern
+React Native stack: Expo, Expo Router, GraphQL with Codegen, TanStack Query with
+offline support, React Hook Form with Zod, OAuth 2.0 + PKCE, push notifications, deep
+links, and tests with Jest, React Native Testing Library and MSW.
 
-## Get started
+Pet owners can see their pets and appointments, book a visit, cancel one (including
+while offline), and open any screen from a link or a notification.
 
-1. Install dependencies
+See [PLAN.md](PLAN.md) for the design and how each requirement maps to the code.
 
-   ```bash
-   npm install
-   ```
+## Run it
 
-2. Start the app
+You need Node 20 or later.
 
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
-
-```bash
-npm run reset-project
+```powershell
+npm install
+npm run dev
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+`npm run dev` starts two things side by side:
 
-### Other setup steps
+- the mock GraphQL API at http://localhost:4000/graphql
+- the Expo dev server
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+Press `w` in that terminal to open the web preview. On the sign-in screen, choose
+**Try the demo**.
 
-## Learn more
+On a phone or emulator, see the `EXPO_PUBLIC_API_URL` notes in [.env.example](.env.example).
+Push notifications, SecureStore and native deep links need a development build
+(`npx expo run:android`), not Expo Go.
 
-To learn more about developing your project with Expo, look at the following resources:
+### Useful scripts
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+| Script | What it does |
+| --- | --- |
+| `npm run dev` | API and app together |
+| `npm run server` | Mock API only (restarts on change) |
+| `npm run web` | App in the browser |
+| `npm run codegen` | Regenerate `src/gql/` after changing a query or the schema |
+| `npm test` | Jest suite |
+| `npm run typecheck` | TypeScript |
+| `npm run lint` | ESLint |
 
-## Join the community
+## Things to try
 
-Join our community of developers creating universal apps.
+1. **Offline:** on **Profile**, turn on **Simulate offline**. Cancel an appointment.
+   The banner says one change is waiting. Turn it off again and watch the change sync.
+2. **Optimistic update:** cancel an appointment while online. The status changes
+   before the server answers.
+3. **Validation:** open **Book an appointment** and press the button without choosing
+   anything.
+4. **Deep link:** paste `http://localhost:8081/pet/pet-2` into the address bar. On a
+   device, see [docs/deep-links.md](docs/deep-links.md).
+5. **Restart with no API:** stop the API and reload. Your data is still there, served
+   from the persisted cache.
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+## Where to look, concept by concept
+
+A suggested reading order:
+
+| Concept | Start here |
+| --- | --- |
+| File-based routing, groups, dynamic routes | `src/app/`, `src/app/(app)/pet/[id].tsx` |
+| Protected routes | `src/app/_layout.tsx` (`Stack.Protected`) |
+| GraphQL operations and generated types | `src/api/documents.ts`, `codegen.ts`, `src/gql/` |
+| graphql-request client, auth header, 401s | `src/api/client.ts` |
+| Query keys and hooks | `src/api/keys.ts`, `src/api/hooks.ts` |
+| Optimistic updates and rollback | `src/api/mutations.ts` |
+| Offline: persisted cache, queued mutations | `src/api/query-client.ts`, `src/components/offline-banner.tsx` |
+| Forms with Zod | `src/features/booking/schema.ts`, `booking-form.tsx` |
+| OAuth 2.0 + PKCE, token storage, refresh | `src/auth/oidc.ts`, `src/auth/auth-context.tsx`, `src/auth/storage.ts` |
+| Deep links (and links before sign-in) | `src/app/+native-intent.tsx`, `src/auth/pending-link.ts` |
+| Push and local notifications | `src/notifications/index.ts` |
+| Config plugin | `plugins/with-phone-call-queries.js` |
+| EAS builds and store release | `eas.json`, [docs/release.md](docs/release.md) |
+| Tests | `src/api/__tests__/`, `src/features/booking/__tests__/`, `src/test/` |
+
+## Sign-in with a real identity provider
+
+The **Try the demo** button skips sign-in. To use the real PKCE flow, register a public
+client (no secret) with any OpenID Connect provider: Auth0, Okta, Keycloak, Microsoft
+Entra ID and others all work. Add the redirect URI `pawportal://auth/callback` (and
+`http://localhost:8081/auth/callback` for web), then fill in `.env` from
+[.env.example](.env.example).
+
+The mock API accepts any bearer token, so a real provider's token works with it too.
+
+## Git workflow
+
+Work on feature branches and merge through pull requests. Use
+[Conventional Commits](https://www.conventionalcommits.org/):
+
+```
+feat(booking): preselect pet from deep link
+fix(offline): resume paused mutations after cache restore
+test(api): cover optimistic cancel rollback
+docs: add release checklist
+```
+
+Before opening a PR, run `npm run typecheck`, `npm run lint` and `npm test`.
+
+## Not built yet
+
+These are listed in [PLAN.md](PLAN.md) as stretch goals: Sentry crash reporting,
+Maestro end-to-end tests, an analytics wrapper (Segment or RudderStack), and
+Braze or Airship push.

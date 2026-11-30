@@ -41,3 +41,9 @@ example
 # generated native folders
 /ios
 /android
+
+# local config (copy from .env.example)
+.env
+
+# test output
+coverage/

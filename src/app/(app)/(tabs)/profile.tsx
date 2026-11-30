@@ -1,0 +1,128 @@
+import { onlineManager } from '@tanstack/react-query';
+import * as Linking from 'expo-linking';
+import { useState } from 'react';
+import { Platform, StyleSheet, Switch, View } from 'react-native';
+
+import { useMe } from '@/api/hooks';
+import { useAuth } from '@/auth/auth-context';
+import { AppText, Button, Card, confirmAction, Row, Screen, Section } from '@/components/kit';
+import { useIsOnline, usePendingChangeCount } from '@/components/offline-banner';
+import { Fonts, Spacing } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
+import { registerForPushAsync, type PushRegistration } from '@/notifications';
+
+export default function ProfileScreen() {
+  const theme = useTheme();
+  const { session, signOut } = useAuth();
+  const me = useMe();
+  const online = useIsOnline();
+  const pending = usePendingChangeCount();
+  const [push, setPush] = useState<PushRegistration | null>(null);
+  const [registering, setRegistering] = useState(false);
+
+  // Example links to try from a terminal, QR code or message (see docs/deep-links.md).
+  const exampleLinks = [
+    Linking.createURL('/appointment/appt-1'),
+    Linking.createURL('/pet/pet-2'),
+    Linking.createURL('/book', { queryParams: { petId: 'pet-1' } }),
+  ];
+
+  return (
+    <Screen>
+      <Section title="Account">
+        <Card>
+          <AppText variant="heading">{me.data?.name ?? '—'}</AppText>
+          <AppText muted>{me.data?.email ?? ''}</AppText>
+          <AppText variant="caption" muted>
+            {session?.kind === 'oidc' ? 'Signed in with your clinic account' : 'Demo session'}
+          </AppText>
+        </Card>
+      </Section>
+
+      <Section title="Notifications">
+        <Card>
+          <AppText muted>
+            Register this device for push. The token shown is what a backend would store to send
+            appointment reminders.
+          </AppText>
+          <Button
+            title="Register for push"
+            variant="secondary"
+            loading={registering}
+            onPress={async () => {
+              setRegistering(true);
+              setPush(await registerForPushAsync());
+              setRegistering(false);
+            }}
+          />
+          {push ? (
+            <AppText
+              variant="caption"
+              selectable
+              accessibilityRole={push.ok ? undefined : 'alert'}
+              color={push.ok ? theme.text : theme.danger}>
+              {push.ok ? push.token : push.reason}
+            </AppText>
+          ) : null}
+        </Card>
+      </Section>
+
+      <Section title="Offline demo">
+        <Card>
+          <Row style={styles.between}>
+            <View style={styles.flex}>
+              <AppText variant="label">Simulate offline</AppText>
+              <AppText variant="caption" muted>
+                Tells the data layer there is no connection. Cancel or book something, then switch
+                back to watch it sync.
+              </AppText>
+            </View>
+            <Switch
+              accessibilityLabel="Simulate offline"
+              value={!online}
+              onValueChange={(offline) => onlineManager.setOnline(!offline)}
+              trackColor={{ true: theme.primary }}
+            />
+          </Row>
+          <AppText variant="caption" muted>
+            {pending === 0 ? 'No changes waiting to sync.' : `${pending} waiting to sync.`}
+          </AppText>
+        </Card>
+      </Section>
+
+      <Section title="Deep links to try">
+        <Card>
+          {exampleLinks.map((link) => (
+            <AppText key={link} variant="caption" selectable style={{ fontFamily: Fonts?.mono }}>
+              {link}
+            </AppText>
+          ))}
+          {Platform.OS === 'web' ? (
+            <AppText variant="caption" muted>
+              On web these are ordinary URLs: paste one in the address bar.
+            </AppText>
+          ) : null}
+        </Card>
+      </Section>
+
+      <Button
+        testID="sign-out"
+        title="Sign out"
+        variant="danger"
+        onPress={() =>
+          confirmAction({
+            title: 'Sign out?',
+            message: 'Saved data on this device will be removed.',
+            confirmLabel: 'Sign out',
+            onConfirm: () => void signOut(),
+          })
+        }
+      />
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  between: { justifyContent: 'space-between', gap: Spacing.three },
+  flex: { flex: 1 },
+});
