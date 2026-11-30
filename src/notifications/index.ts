@@ -108,7 +108,7 @@ export async function scheduleAppointmentReminder(
   return Notifications.scheduleNotificationAsync({
     content: {
       title: `${appointment.pet.name}: ${reasonLabel(appointment.reason)}`,
-      body: `${formatDateTime(appointment.startsAt)} at ${appointment.clinic.name}`,
+      body: `${formatDateTime(appointment.startsAt, appointment.clinic.timeZone)} at ${appointment.clinic.name}`,
       data: { url: `/appointment/${appointment.id}` },
     },
     trigger,

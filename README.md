@@ -72,6 +72,10 @@ Push notifications, SecureStore and native deep links need a development build
 12. **Push and app lock** (development build on a phone): Profile → **Turn on
     notifications**, then book a visit to get a push from the server; turn on
     **Lock with Face ID or fingerprint** under Privacy.
+13. **Time zones:** book at **Bayview Vet Clinic** (Auckland). Times are chosen and shown in
+    Auckland time, labelled NZDT when your device is in another zone.
+14. **Find a clinic:** the **Clinics** tab searches by name or suburb, sorts by distance
+    if you allow location, and opens calls and directions.
 
 ## Where to look, concept by concept
 
@@ -100,6 +104,9 @@ A suggested reading order:
 | Infinite query with cursor pagination | `useAppointmentHistory` in `src/api/hooks.ts`; `appointmentHistory` in `server/index.ts` |
 | Merging two queries in one list without duplicates | `toAppointmentRows` in `src/lib/appointment-rows.ts` |
 | Server-sent push: tokens, tickets, receipts, cleanup | `server/push.ts`, `src/notifications/server-registration.ts` |
+| Time zones: book and show times in the clinic's zone | `src/lib/timezone.ts`, `makeBookingSchema` in `src/features/booking/schema.ts`, `formatDateTime` |
+| Location permission, distance sorting, maps links | `src/app/(app)/(tabs)/clinics.tsx`, `src/lib/geo.ts` |
+| Throwing away cached data when its shape changes | `buster` in `src/api/query-client.ts` |
 | Biometric app lock and app-switcher privacy | `src/auth/app-lock.tsx`, `src/features/settings/app-lock-setting.tsx` |
 | Accessibility: names, roles, hidden decoration, contrast | `Button` in `src/components/kit.tsx`, tab options, `appointment-card.tsx`, `inputBorder` in `src/constants/theme.ts` |
 | OAuth 2.0 + PKCE, token storage, refresh | `src/auth/oidc.ts`, `src/auth/auth-context.tsx`, `src/auth/storage.ts` |

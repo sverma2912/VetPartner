@@ -5,16 +5,17 @@
  * The form knows nothing about the network: it hands valid values to onSubmit.
  */
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Controller, useForm, type Control, type FieldPath } from 'react-hook-form';
+import { Controller, useForm, useWatch, type Control, type FieldPath } from 'react-hook-form';
 import { StyleSheet, TextInput, View } from 'react-native';
 
 import { AppText, Button, Chip } from '@/components/kit';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { reasonLabel } from '@/lib/format';
+import { deviceMatchesZone, zoneAbbreviation } from '@/lib/timezone';
 
 import {
-  bookingSchema,
+  makeBookingSchema,
   NOTES_MAX,
   REASONS,
   TIME_SLOTS,
@@ -26,29 +27,49 @@ type Option = { value: string; label: string };
 
 export type BookingFormProps = {
   pets: { id: string; name: string }[];
-  clinics: { id: string; name: string; suburb: string }[];
+  clinics: { id: string; name: string; suburb: string; timeZone?: string }[];
   defaultPetId?: string;
+  defaultClinicId?: string;
   defaultReason?: BookingFormValues['reason'];
   onSubmit: (values: BookingFormValues) => void;
 };
 
-export function BookingForm({ pets, clinics, defaultPetId, defaultReason, onSubmit }: BookingFormProps) {
+/** "Times are Auckland time (NZDT)." when the clinic's clock differs from the phone's. */
+function clinicTimeHint(timeZone: string | undefined): string | undefined {
+  if (!timeZone) return undefined;
+  const now = new Date().toISOString();
+  if (deviceMatchesZone(now, timeZone)) return undefined;
+  const city = timeZone.split('/').pop()?.replace(/_/g, ' ') ?? timeZone;
+  return `Times are ${city} time (${zoneAbbreviation(now, timeZone)}), where the clinic is.`;
+}
+
+export function BookingForm({
+  pets,
+  clinics,
+  defaultPetId,
+  defaultClinicId,
+  defaultReason,
+  onSubmit,
+}: BookingFormProps) {
   const theme = useTheme();
+  const timeZoneOf = (clinicId: string) => clinics.find((c) => c.id === clinicId)?.timeZone;
   const {
     control,
     handleSubmit,
     formState: { errors, isSubmitting },
   } = useForm<BookingFormValues>({
-    resolver: zodResolver(bookingSchema),
+    resolver: zodResolver(makeBookingSchema(timeZoneOf)),
     defaultValues: {
       petId: pets.some((p) => p.id === defaultPetId) ? defaultPetId : pets.length === 1 ? pets[0].id : '',
-      clinicId: '',
+      clinicId: clinics.some((c) => c.id === defaultClinicId) ? defaultClinicId : '',
       reason: defaultReason ?? 'CHECKUP',
       day: '',
       time: '',
       notes: '',
     },
   });
+  // useWatch, not watch(): it re-renders only on this field and works with the React Compiler.
+  const selectedClinicId = useWatch({ control, name: 'clinicId' });
 
   return (
     <View style={styles.form}>
@@ -75,6 +96,7 @@ export function BookingForm({ pets, clinics, defaultPetId, defaultReason, onSubm
         control={control}
         name="time"
         label="Time"
+        hint={clinicTimeHint(timeZoneOf(selectedClinicId))}
         options={TIME_SLOTS.map((t) => ({ value: t, label: t }))}
       />
 
@@ -127,11 +149,13 @@ function ChoiceField({
   control,
   name,
   label,
+  hint,
   options,
 }: {
   control: Control<BookingFormValues>;
   name: FieldPath<BookingFormValues>;
   label: string;
+  hint?: string;
   options: Option[];
 }) {
   return (
@@ -141,7 +165,15 @@ function ChoiceField({
       render={({ field: { value, onChange }, fieldState: { error } }) => (
         <View style={styles.field}>
           <AppText variant="label">{label}</AppText>
-          <View accessibilityRole="radiogroup" accessibilityLabel={label} style={styles.chips}>
+          {hint ? (
+            <AppText variant="caption" muted>
+              {hint}
+            </AppText>
+          ) : null}
+          <View
+            accessibilityRole="radiogroup"
+            accessibilityLabel={hint ? `${label}. ${hint}` : label}
+            style={styles.chips}>
             {options.map((option) => (
               <Chip
                 key={option.value}

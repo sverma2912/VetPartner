@@ -82,7 +82,13 @@ export const persister = createAsyncStoragePersister({
   throttleTime: 1000,
 });
 
-export const persistOptions = { persister, maxAge: ONE_DAY, buster: 'v1' };
+/**
+ * Change `buster` whenever the shape of cached data changes (a field added to a
+ * query the screens rely on). A saved cache with a different buster is thrown away
+ * on launch, so an updated app never shows data missing the new fields.
+ *   v2: clinics gained timeZone, address, location and opening hours.
+ */
+export const persistOptions = { persister, maxAge: ONE_DAY, buster: 'v2' };
 
 /** Call once at startup. Returns a cleanup function. */
 export function setupOnlineAndFocusManagers() {

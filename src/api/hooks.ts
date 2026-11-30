@@ -6,6 +6,7 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tansta
 import type {
   AddPetInput,
   BookAppointmentInput,
+  ClinicsQuery as ClinicsData,
   RescheduleAppointmentInput,
   SetPetPhotoInput,
 } from '@/gql/graphql';
@@ -25,6 +26,7 @@ import { mutationKeys, queryKeys } from './keys';
 import type { Appointment, PetSummary } from './mutations';
 
 export type { Appointment, PetSummary } from './mutations';
+export type Clinic = ClinicsData['clinics'][number];
 
 const ONE_HOUR = 60 * 60 * 1000;
 

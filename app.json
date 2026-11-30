@@ -58,6 +58,15 @@
         {
           "faceIDPermission": "PawPortal uses Face ID to keep your pets’ health details private."
         }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "PawPortal uses your location to sort clinics by distance. It isn’t stored or shared.",
+          "locationAlwaysAndWhenInUsePermission": false,
+          "isIosBackgroundLocationEnabled": false,
+          "isAndroidBackgroundLocationEnabled": false
+        }
       ]
     ],
     "experiments": {

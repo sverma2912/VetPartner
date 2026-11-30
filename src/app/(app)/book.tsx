@@ -10,9 +10,13 @@ import { track } from '@/monitoring/analytics';
 import { scheduleAppointmentReminder } from '@/notifications';
 
 export default function BookScreen() {
-  // Optional ?petId=...&reason=... let a link or another screen preselect choices.
-  // Route params are untrusted text, so the reason is only used if it's a real one.
-  const { petId, reason } = useLocalSearchParams<{ petId?: string; reason?: string }>();
+  // Optional ?petId=...&clinicId=...&reason=... let a link or another screen preselect
+  // choices. Route params are untrusted text: each is only used if it matches a real option.
+  const { petId, clinicId, reason } = useLocalSearchParams<{
+    petId?: string;
+    clinicId?: string;
+    reason?: string;
+  }>();
   const defaultReason = REASONS.find((r) => r === reason);
   const pets = usePets();
   const clinics = useClinics();
@@ -46,6 +50,7 @@ export default function BookScreen() {
         pets={pets.data}
         clinics={clinics.data}
         defaultPetId={petId}
+        defaultClinicId={clinicId}
         defaultReason={defaultReason}
         onSubmit={(values) => {
           if (submitted.current) return;
@@ -57,7 +62,8 @@ export default function BookScreen() {
             clinicId: values.clinicId,
             offline: !onlineManager.isOnline(),
           });
-          book.mutate(toBookingInput(values), {
+          const timeZone = clinics.data.find((c) => c.id === values.clinicId)?.timeZone;
+          book.mutate(toBookingInput(values, timeZone), {
             onSuccess: (appointment) => void scheduleAppointmentReminder(appointment),
           });
           router.dismissTo('/appointments');

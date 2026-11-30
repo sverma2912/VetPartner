@@ -10,6 +10,8 @@ import { fileURLToPath } from 'node:url';
 import { GraphQLError } from 'graphql';
 import { createSchema, createYoga } from 'graphql-yoga';
 
+import { toZonedSlot, zoneAbbreviation, zonedTimeToUtc } from '../src/lib/timezone';
+
 import { handleOidc, oidc } from './oidc-http';
 import { isExpoPushToken, registerToken, sendPush, unregisterToken } from './push';
 
@@ -24,7 +26,17 @@ type PetRow = {
   birthDate: string;
   weightKg: number;
 };
-type ClinicRow = { id: string; name: string; suburb: string; phone: string };
+type ClinicRow = {
+  id: string;
+  name: string;
+  suburb: string;
+  phone: string;
+  timeZone: string;
+  address: string;
+  latitude: number;
+  longitude: number;
+  openingHours: string;
+};
 type AppointmentRow = {
   id: string;
   petId: string;
@@ -51,16 +63,44 @@ const pets: PetRow[] = [
   { id: 'pet-3', name: 'Clover', species: 'RABBIT', breed: 'Mini Lop', birthDate: '2023-06-20', weightKg: 1.9 },
 ];
 
+// Fictional clinics in real suburbs, so distances and time zones are realistic.
 const clinics: ClinicRow[] = [
-  { id: 'clinic-1', name: 'Harbour Road Vet', suburb: 'Newtown', phone: '+61 2 5550 0101' },
-  { id: 'clinic-2', name: 'Parkside Animal Hospital', suburb: 'Fitzroy', phone: '+61 3 5550 0102' },
-  { id: 'clinic-3', name: 'Bayview Vet Clinic', suburb: 'Ponsonby', phone: '+64 9 555 0103' },
+  {
+    id: 'clinic-1', name: 'Harbour Road Vet', suburb: 'Newtown', phone: '+61 2 5550 0101',
+    timeZone: 'Australia/Sydney', address: '120 King St, Newtown NSW 2042',
+    latitude: -33.8975, longitude: 151.1793, openingHours: 'Mon–Fri 8am–7pm, Sat 9am–2pm',
+  },
+  {
+    id: 'clinic-2', name: 'Parkside Animal Hospital', suburb: 'Fitzroy', phone: '+61 3 5550 0102',
+    timeZone: 'Australia/Melbourne', address: '45 Brunswick St, Fitzroy VIC 3065',
+    latitude: -37.8013, longitude: 144.9787, openingHours: 'Open 24 hours',
+  },
+  {
+    id: 'clinic-3', name: 'Bayview Vet Clinic', suburb: 'Ponsonby', phone: '+64 9 555 0103',
+    timeZone: 'Pacific/Auckland', address: '210 Ponsonby Rd, Ponsonby, Auckland 1011',
+    latitude: -36.8570, longitude: 174.7457, openingHours: 'Mon–Fri 8am–6pm, Sat 9am–1pm',
+  },
+  {
+    // Perth has no daylight saving, so it's 2–3 hours behind the east coast.
+    id: 'clinic-4', name: 'Swan River Vet', suburb: 'Subiaco', phone: '+61 8 5550 0104',
+    timeZone: 'Australia/Perth', address: '9 Rokeby Rd, Subiaco WA 6008',
+    latitude: -31.9486, longitude: 115.8268, openingHours: 'Mon–Sat 8am–6pm',
+  },
 ];
 
+/** `days` from today at `hour`:00 *clinic* time, as UTC ISO text. */
+function at(days: number, hour: number, clinicId: string): string {
+  const zone = clinics.find((c) => c.id === clinicId)?.timeZone ?? 'Australia/Sydney';
+  const base = new Date(Date.now() + days * 24 * 60 * 60 * 1000);
+  const day = toZonedSlot(base.toISOString(), zone).day;
+  return zonedTimeToUtc(day, `${String(hour).padStart(2, '0')}:00`, zone).toISOString();
+}
+
 const appointments: AppointmentRow[] = [
-  { id: 'appt-1', petId: 'pet-1', clinicId: 'clinic-1', startsAt: inDays(2, 10), reason: 'VACCINATION', notes: 'Annual C5 booster', status: 'BOOKED' },
-  { id: 'appt-2', petId: 'pet-2', clinicId: 'clinic-2', startsAt: inDays(9, 15), reason: 'DENTAL', notes: null, status: 'BOOKED' },
-  { id: 'appt-3', petId: 'pet-1', clinicId: 'clinic-1', startsAt: inDays(-40, 9), reason: 'CHECKUP', notes: 'All clear', status: 'COMPLETED' },
+  { id: 'appt-1', petId: 'pet-1', clinicId: 'clinic-1', startsAt: at(2, 10, 'clinic-1'), reason: 'VACCINATION', notes: 'Annual C5 booster', status: 'BOOKED' },
+  // Auckland clinic: shown as NZDT, which is two hours ahead of Sydney.
+  { id: 'appt-2', petId: 'pet-2', clinicId: 'clinic-3', startsAt: at(9, 15, 'clinic-3'), reason: 'DENTAL', notes: null, status: 'BOOKED' },
+  { id: 'appt-3', petId: 'pet-1', clinicId: 'clinic-1', startsAt: at(-40, 9, 'clinic-1'), reason: 'CHECKUP', notes: 'All clear', status: 'COMPLETED' },
 ];
 
 // Five years of history, so the history list has several pages to load.
@@ -70,8 +110,8 @@ for (let i = 0; i < 60; i += 1) {
   appointments.push({
     id: `hist-${i + 1}`,
     petId: `pet-${(i % 3) + 1}`,
-    clinicId: `clinic-${(i % 3) + 1}`,
-    startsAt: inDays(-60 - i * 29, 9 + (i % 7)),
+    clinicId: `clinic-${(i % 4) + 1}`,
+    startsAt: at(-60 - i * 29, 9 + (i % 7), `clinic-${(i % 4) + 1}`),
     reason: HISTORY_REASONS[i % HISTORY_REASONS.length],
     notes: null,
     status: i % 9 === 4 ? 'CANCELLED' : 'COMPLETED',
@@ -122,17 +162,22 @@ const photos = new Map<string, { bytes: Buffer; mimeType: string; version: numbe
 const MAX_PHOTO_BYTES = 2 * 1024 * 1024;
 const ALLOWED_PHOTO_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 
-/** e.g. "Booked: Biscuit, Thu 3 Dec, 2:00 pm" → opens that appointment when tapped. */
+/**
+ * e.g. "Booked: Biscuit, Thu 3 Dec, 2:00 pm AEDT" → opens that appointment when tapped.
+ * The server's own time zone is irrelevant: the time is written in the clinic's zone.
+ */
 function notifyAppointment(row: AppointmentRow, verb: 'Booked' | 'Moved') {
   const pet = pets.find((p) => p.id === row.petId);
   const clinic = clinics.find((c) => c.id === row.clinicId);
-  const when = new Date(row.startsAt).toLocaleString('en-AU', {
+  const zone = clinic?.timeZone ?? 'Australia/Sydney';
+  const when = `${new Date(row.startsAt).toLocaleString('en-AU', {
+    timeZone: zone,
     weekday: 'short',
     day: 'numeric',
     month: 'short',
     hour: 'numeric',
     minute: '2-digit',
-  });
+  })} ${zoneAbbreviation(row.startsAt, zone)}`;
   sendPush({
     title: `${verb}: ${pet?.name ?? 'Your pet'}, ${when}`,
     body: `${clinic?.name ?? 'Your clinic'}. Tap to see the details.`,

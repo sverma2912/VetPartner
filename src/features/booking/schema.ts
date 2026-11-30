@@ -6,6 +6,7 @@
 import { z } from 'zod';
 
 import type { AppointmentReason, BookAppointmentInput } from '@/gql/graphql';
+import { zonedTimeToUtc } from '@/lib/timezone';
 
 export const REASONS = [
   'CHECKUP',
@@ -17,39 +18,53 @@ export const REASONS = [
 
 export const NOTES_MAX = 280;
 
-/** Combines a local day ("2026-12-03") and time ("14:30") into a Date. */
-export function toStartsAt(day: string, time: string): Date {
+/**
+ * A day ("2026-12-03") and time ("14:30") as an instant. With a time zone, they
+ * are read as the clock in that zone (the clinic's); without one, as the device's.
+ */
+export function toStartsAt(day: string, time: string, timeZone?: string): Date {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || !/^\d{2}:\d{2}$/.test(time)) return new Date(NaN);
+  if (timeZone) return zonedTimeToUtc(day, time, timeZone);
   const [year, month, date] = day.split('-').map(Number);
   const [hours, minutes] = time.split(':').map(Number);
   return new Date(year, month - 1, date, hours, minutes, 0, 0);
 }
 
-export const bookingSchema = z
-  .object({
-    petId: z.string().min(1, 'Choose a pet'),
-    clinicId: z.string().min(1, 'Choose a clinic'),
-    reason: z.enum(REASONS, 'Choose a reason'),
-    day: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Choose a day'),
-    time: z.string().regex(/^\d{2}:\d{2}$/, 'Choose a time'),
-    notes: z.string().trim().max(NOTES_MAX, `Keep notes under ${NOTES_MAX} characters`),
-  })
+const fields = z.object({
+  petId: z.string().min(1, 'Choose a pet'),
+  clinicId: z.string().min(1, 'Choose a clinic'),
+  reason: z.enum(REASONS, 'Choose a reason'),
+  day: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Choose a day'),
+  time: z.string().regex(/^\d{2}:\d{2}$/, 'Choose a time'),
+  notes: z.string().trim().max(NOTES_MAX, `Keep notes under ${NOTES_MAX} characters`),
+});
+
+export type BookingFormValues = z.infer<typeof fields>;
+
+/**
+ * The schema needs each clinic's time zone to tell whether "today 4:00 pm" has
+ * already passed *at that clinic*, so it is built with a lookup.
+ */
+export function makeBookingSchema(timeZoneOf: (clinicId: string) => string | undefined = () => undefined) {
   // A rule that needs two fields goes in a refinement; `path` says where the error shows.
-  .refine(
+  return fields.refine(
     (v) => {
-      const startsAt = toStartsAt(v.day, v.time);
+      const startsAt = toStartsAt(v.day, v.time, timeZoneOf(v.clinicId));
       return Number.isNaN(startsAt.getTime()) || startsAt.getTime() > Date.now();
     },
     { path: ['time'], message: 'Choose a time in the future' },
   );
+}
 
-export type BookingFormValues = z.infer<typeof bookingSchema>;
+/** Device-time rules, for code that has no clinic list. */
+export const bookingSchema = makeBookingSchema();
 
-export function toBookingInput(values: BookingFormValues): BookAppointmentInput {
+export function toBookingInput(values: BookingFormValues, timeZone?: string): BookAppointmentInput {
   return {
     petId: values.petId,
     clinicId: values.clinicId,
     reason: values.reason,
-    startsAt: toStartsAt(values.day, values.time).toISOString(),
+    startsAt: toStartsAt(values.day, values.time, timeZone).toISOString(),
     notes: values.notes ? values.notes : null,
   };
 }

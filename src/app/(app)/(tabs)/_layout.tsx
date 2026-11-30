@@ -37,6 +37,7 @@ export default function TabsLayout() {
       }}>
       <Tabs.Screen name="index" options={tab('Home', '🏠')} />
       <Tabs.Screen name="appointments" options={tab('Appointments', '📅')} />
+      <Tabs.Screen name="clinics" options={tab('Clinics', '📍')} />
       <Tabs.Screen name="profile" options={tab('Profile', '👤')} />
     </Tabs>
   );

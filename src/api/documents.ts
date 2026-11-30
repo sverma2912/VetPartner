@@ -23,6 +23,7 @@ export const AppointmentFields = graphql(`
       name
       suburb
       phone
+      timeZone
     }
   }
 `);
@@ -137,6 +138,11 @@ export const ClinicsQuery = graphql(`
       name
       suburb
       phone
+      timeZone
+      address
+      latitude
+      longitude
+      openingHours
     }
   }
 `);

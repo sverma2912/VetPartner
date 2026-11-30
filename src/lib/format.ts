@@ -1,5 +1,7 @@
 import type { AppointmentReason, AppointmentStatus, Species } from '@/gql/graphql';
 
+import { deviceMatchesZone, zoneAbbreviation } from './timezone';
+
 const LOCALE = 'en-AU';
 
 /** Still booked and not yet started. */
@@ -10,14 +12,22 @@ export function isUpcoming(
   return appointment.status === 'BOOKED' && new Date(appointment.startsAt).getTime() > now;
 }
 
-export function formatDateTime(iso: string): string {
-  return new Date(iso).toLocaleString(LOCALE, {
+/**
+ * "Thu, 3 Dec, 2:00 pm". Pass the clinic's time zone for appointments: the time
+ * is then shown as it is at the clinic, and the zone is named ("2:00 pm NZDT")
+ * whenever it differs from the phone's, so nobody turns up two hours early.
+ */
+export function formatDateTime(iso: string, timeZone?: string): string {
+  const text = new Date(iso).toLocaleString(LOCALE, {
+    timeZone,
     weekday: 'short',
     day: 'numeric',
     month: 'short',
     hour: 'numeric',
     minute: '2-digit',
   });
+  if (!timeZone || deviceMatchesZone(iso, timeZone)) return text;
+  return `${text} ${zoneAbbreviation(iso, timeZone)}`;
 }
 
 export function formatDate(iso: string): string {

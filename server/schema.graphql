@@ -35,6 +35,13 @@ type Clinic {
   name: String!
   suburb: String!
   phone: String!
+  "IANA time zone, e.g. Australia/Sydney. Appointment times are chosen and shown in this zone."
+  timeZone: String!
+  address: String!
+  latitude: Float!
+  longitude: Float!
+  "Plain-language hours, e.g. Mon–Fri 8am–6pm, Sat 9am–1pm"
+  openingHours: String!
 }
 
 type Pet {

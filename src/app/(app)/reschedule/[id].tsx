@@ -9,7 +9,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { onlineManager } from '@tanstack/react-query';
 import { useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { StyleSheet, View } from 'react-native';
 
@@ -17,7 +17,8 @@ import { useAppointment, useRescheduleAppointment } from '@/api/hooks';
 import { AppText, Button, Card, Chip, LoadingView, MessageView, Screen } from '@/components/kit';
 import { Spacing } from '@/constants/theme';
 import { toStartsAt, TIME_SLOTS, upcomingDays } from '@/features/booking/schema';
-import { slotSchema, toSlot, type SlotValues } from '@/features/booking/slot';
+import { makeSlotSchema, toSlot, type SlotValues } from '@/features/booking/slot';
+import { deviceMatchesZone, zoneAbbreviation } from '@/lib/timezone';
 import { useTheme } from '@/hooks/use-theme';
 import { formatDateTime, isUpcoming, reasonLabel } from '@/lib/format';
 import { closeOr } from '@/lib/navigation';
@@ -36,12 +37,21 @@ export default function RescheduleScreen() {
   const reschedule = useRescheduleAppointment();
   const [serverError, setServerError] = useState<string | null>(null);
 
+  // The form is created before the appointment may have loaded, so the validator
+  // reads the clinic's time zone when it runs rather than when the form is made.
+  const timeZone = appointment?.clinic.timeZone;
+  const timeZoneRef = useRef(timeZone);
+  useEffect(() => {
+    timeZoneRef.current = timeZone;
+  }, [timeZone]);
+
   const {
     control,
     handleSubmit,
     formState: { isSubmitting },
   } = useForm<SlotValues>({
-    resolver: zodResolver(slotSchema),
+    resolver: (values, context, options) =>
+      zodResolver(makeSlotSchema(timeZoneRef.current))(values, context, options),
     defaultValues: { day: '', time: '' },
   });
 
@@ -51,12 +61,20 @@ export default function RescheduleScreen() {
     return <MessageView title="This appointment can’t be moved" body="Only upcoming bookings can be rescheduled." />;
   }
 
-  const current = toSlot(appointment.startsAt);
+  const clinicZone = appointment.clinic.timeZone;
+  const current = toSlot(appointment.startsAt, clinicZone);
   const detail = { pathname: '/appointment/[id]', params: { id: appointment.id } } as const;
+  const now = new Date().toISOString();
+  const zoneNote = deviceMatchesZone(now, clinicZone)
+    ? null
+    : `Times are ${clinicZone.split('/').pop()?.replace(/_/g, ' ')} time (${zoneAbbreviation(now, clinicZone)}), where the clinic is.`;
 
   const onSubmit = async (values: SlotValues) => {
     setServerError(null);
-    const input = { id: appointment.id, startsAt: toStartsAt(values.day, values.time).toISOString() };
+    const input = {
+      id: appointment.id,
+      startsAt: toStartsAt(values.day, values.time, clinicZone).toISOString(),
+    };
     const offline = !onlineManager.isOnline();
     track('appointment_rescheduled', { offline });
 
@@ -79,7 +97,7 @@ export default function RescheduleScreen() {
         <AppText variant="heading">
           {appointment.pet.name} · {reasonLabel(appointment.reason)}
         </AppText>
-        <AppText muted>Now: {formatDateTime(appointment.startsAt)}</AppText>
+        <AppText muted>Now: {formatDateTime(appointment.startsAt, appointment.clinic.timeZone)}</AppText>
         <AppText muted>{appointment.clinic.name}</AppText>
       </Card>
 
@@ -109,6 +127,11 @@ export default function RescheduleScreen() {
         render={({ field: { value, onChange }, fieldState: { error } }) => (
           <View style={styles.field}>
             <AppText variant="label">New time</AppText>
+            {zoneNote ? (
+              <AppText variant="caption" muted>
+                {zoneNote}
+              </AppText>
+            ) : null}
             <View accessibilityRole="radiogroup" accessibilityLabel="New time" style={styles.chips}>
               {TIME_SLOTS.map((t) => (
                 <Chip key={t} label={t} selected={value === t} onPress={() => onChange(t)} />

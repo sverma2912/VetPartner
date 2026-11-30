@@ -22,7 +22,7 @@ export function AppointmentCard({ appointment }: { appointment: Appointment }) {
       accessibilityLabel={[
         appointment.pet.name,
         reasonLabel(appointment.reason),
-        formatDateTime(appointment.startsAt),
+        formatDateTime(appointment.startsAt, appointment.clinic.timeZone),
         appointment.clinic.name,
         pending ? 'waiting to sync' : statusLabel(appointment.status),
       ].join(', ')}
@@ -33,7 +33,7 @@ export function AppointmentCard({ appointment }: { appointment: Appointment }) {
       }>
       <Row style={{ justifyContent: 'space-between' }}>
         <AppText variant="label" muted>
-          {formatDateTime(appointment.startsAt)}
+          {formatDateTime(appointment.startsAt, appointment.clinic.timeZone)}
         </AppText>
         <StatusBadge appointment={appointment} />
       </Row>

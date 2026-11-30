@@ -57,7 +57,7 @@ export default function AppointmentScreen() {
 
       <Card>
         <AppText variant="heading">{reasonLabel(appointment.reason)}</AppText>
-        <AppText>{formatDateTime(appointment.startsAt)}</AppText>
+        <AppText>{formatDateTime(appointment.startsAt, appointment.clinic.timeZone)}</AppText>
         {appointment.notes ? <AppText muted>{appointment.notes}</AppText> : null}
       </Card>
 
@@ -116,7 +116,7 @@ export default function AppointmentScreen() {
           onPress={() =>
             confirmAction({
               title: 'Cancel this appointment?',
-              message: `${appointment.pet.name}, ${formatDateTime(appointment.startsAt)}`,
+              message: `${appointment.pet.name}, ${formatDateTime(appointment.startsAt, appointment.clinic.timeZone)}`,
               confirmLabel: 'Cancel appointment',
               // Optimistic: the status flips at once; it rolls back if the server refuses.
               onConfirm: () => {

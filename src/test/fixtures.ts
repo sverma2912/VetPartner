@@ -8,7 +8,17 @@ export const pets = [
 ];
 
 export const clinics = [
-  { id: 'clinic-1', name: 'Harbour Road Vet', suburb: 'Newtown', phone: '+61 2 5550 0101' },
+  {
+    id: 'clinic-1',
+    name: 'Harbour Road Vet',
+    suburb: 'Newtown',
+    phone: '+61 2 5550 0101',
+    timeZone: 'Australia/Sydney',
+    address: '120 King St, Newtown NSW 2042',
+    latitude: -33.8975,
+    longitude: 151.1793,
+    openingHours: 'Mon–Fri 8am–7pm, Sat 9am–2pm',
+  },
 ];
 
 export function makeAppointment(overrides: Partial<Appointment> = {}): Appointment {

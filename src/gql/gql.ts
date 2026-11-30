@@ -14,7 +14,7 @@ import { TypedDocumentNode as DocumentNode } from '@graphql-typed-document-node/
  * Learn more about it here: https://the-guild.dev/graphql/codegen/plugins/presets/preset-client#reducing-bundle-size
  */
 type Documents = {
-    "\n  fragment AppointmentFields on Appointment {\n    id\n    startsAt\n    reason\n    notes\n    status\n    pet {\n      id\n      name\n      species\n    }\n    clinic {\n      id\n      name\n      suburb\n      phone\n    }\n  }\n": typeof types.AppointmentFieldsFragmentDoc,
+    "\n  fragment AppointmentFields on Appointment {\n    id\n    startsAt\n    reason\n    notes\n    status\n    pet {\n      id\n      name\n      species\n    }\n    clinic {\n      id\n      name\n      suburb\n      phone\n      timeZone\n    }\n  }\n": typeof types.AppointmentFieldsFragmentDoc,
     "\n  query Me {\n    me {\n      id\n      name\n      email\n    }\n  }\n": typeof types.MeDocument,
     "\n  fragment PetFields on Pet {\n    id\n    name\n    species\n    breed\n    birthDate\n    weightKg\n    photoUrl\n  }\n": typeof types.PetFieldsFragmentDoc,
     "\n  query Pets {\n    pets {\n      ...PetFields\n    }\n  }\n": typeof types.PetsDocument,
@@ -25,14 +25,14 @@ type Documents = {
     "\n  query Appointments {\n    appointments {\n      ...AppointmentFields\n    }\n  }\n": typeof types.AppointmentsDocument,
     "\n  query AppointmentHistory($first: Int!, $after: String) {\n    appointmentHistory(first: $first, after: $after) {\n      nodes {\n        ...AppointmentFields\n      }\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n    }\n  }\n": typeof types.AppointmentHistoryDocument,
     "\n  query Appointment($id: ID!) {\n    appointment(id: $id) {\n      ...AppointmentFields\n    }\n  }\n": typeof types.AppointmentDocument,
-    "\n  query Clinics {\n    clinics {\n      id\n      name\n      suburb\n      phone\n    }\n  }\n": typeof types.ClinicsDocument,
+    "\n  query Clinics {\n    clinics {\n      id\n      name\n      suburb\n      phone\n      timeZone\n      address\n      latitude\n      longitude\n      openingHours\n    }\n  }\n": typeof types.ClinicsDocument,
     "\n  mutation BookAppointment($input: BookAppointmentInput!) {\n    bookAppointment(input: $input) {\n      ...AppointmentFields\n    }\n  }\n": typeof types.BookAppointmentDocument,
     "\n  mutation CancelAppointment($id: ID!) {\n    cancelAppointment(id: $id) {\n      ...AppointmentFields\n    }\n  }\n": typeof types.CancelAppointmentDocument,
     "\n  mutation RegisterPushToken($token: String!) {\n    registerPushToken(token: $token)\n  }\n": typeof types.RegisterPushTokenDocument,
     "\n  mutation UnregisterPushToken($token: String!) {\n    unregisterPushToken(token: $token)\n  }\n": typeof types.UnregisterPushTokenDocument,
 };
 const documents: Documents = {
-    "\n  fragment AppointmentFields on Appointment {\n    id\n    startsAt\n    reason\n    notes\n    status\n    pet {\n      id\n      name\n      species\n    }\n    clinic {\n      id\n      name\n      suburb\n      phone\n    }\n  }\n": types.AppointmentFieldsFragmentDoc,
+    "\n  fragment AppointmentFields on Appointment {\n    id\n    startsAt\n    reason\n    notes\n    status\n    pet {\n      id\n      name\n      species\n    }\n    clinic {\n      id\n      name\n      suburb\n      phone\n      timeZone\n    }\n  }\n": types.AppointmentFieldsFragmentDoc,
     "\n  query Me {\n    me {\n      id\n      name\n      email\n    }\n  }\n": types.MeDocument,
     "\n  fragment PetFields on Pet {\n    id\n    name\n    species\n    breed\n    birthDate\n    weightKg\n    photoUrl\n  }\n": types.PetFieldsFragmentDoc,
     "\n  query Pets {\n    pets {\n      ...PetFields\n    }\n  }\n": types.PetsDocument,
@@ -43,7 +43,7 @@ const documents: Documents = {
     "\n  query Appointments {\n    appointments {\n      ...AppointmentFields\n    }\n  }\n": types.AppointmentsDocument,
     "\n  query AppointmentHistory($first: Int!, $after: String) {\n    appointmentHistory(first: $first, after: $after) {\n      nodes {\n        ...AppointmentFields\n      }\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n    }\n  }\n": types.AppointmentHistoryDocument,
     "\n  query Appointment($id: ID!) {\n    appointment(id: $id) {\n      ...AppointmentFields\n    }\n  }\n": types.AppointmentDocument,
-    "\n  query Clinics {\n    clinics {\n      id\n      name\n      suburb\n      phone\n    }\n  }\n": types.ClinicsDocument,
+    "\n  query Clinics {\n    clinics {\n      id\n      name\n      suburb\n      phone\n      timeZone\n      address\n      latitude\n      longitude\n      openingHours\n    }\n  }\n": types.ClinicsDocument,
     "\n  mutation BookAppointment($input: BookAppointmentInput!) {\n    bookAppointment(input: $input) {\n      ...AppointmentFields\n    }\n  }\n": types.BookAppointmentDocument,
     "\n  mutation CancelAppointment($id: ID!) {\n    cancelAppointment(id: $id) {\n      ...AppointmentFields\n    }\n  }\n": types.CancelAppointmentDocument,
     "\n  mutation RegisterPushToken($token: String!) {\n    registerPushToken(token: $token)\n  }\n": types.RegisterPushTokenDocument,
@@ -67,7 +67,7 @@ export function graphql(source: string): unknown;
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  fragment AppointmentFields on Appointment {\n    id\n    startsAt\n    reason\n    notes\n    status\n    pet {\n      id\n      name\n      species\n    }\n    clinic {\n      id\n      name\n      suburb\n      phone\n    }\n  }\n"): (typeof documents)["\n  fragment AppointmentFields on Appointment {\n    id\n    startsAt\n    reason\n    notes\n    status\n    pet {\n      id\n      name\n      species\n    }\n    clinic {\n      id\n      name\n      suburb\n      phone\n    }\n  }\n"];
+export function graphql(source: "\n  fragment AppointmentFields on Appointment {\n    id\n    startsAt\n    reason\n    notes\n    status\n    pet {\n      id\n      name\n      species\n    }\n    clinic {\n      id\n      name\n      suburb\n      phone\n      timeZone\n    }\n  }\n"): (typeof documents)["\n  fragment AppointmentFields on Appointment {\n    id\n    startsAt\n    reason\n    notes\n    status\n    pet {\n      id\n      name\n      species\n    }\n    clinic {\n      id\n      name\n      suburb\n      phone\n      timeZone\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
@@ -111,7 +111,7 @@ export function graphql(source: "\n  query Appointment($id: ID!) {\n    appointm
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  query Clinics {\n    clinics {\n      id\n      name\n      suburb\n      phone\n    }\n  }\n"): (typeof documents)["\n  query Clinics {\n    clinics {\n      id\n      name\n      suburb\n      phone\n    }\n  }\n"];
+export function graphql(source: "\n  query Clinics {\n    clinics {\n      id\n      name\n      suburb\n      phone\n      timeZone\n      address\n      latitude\n      longitude\n      openingHours\n    }\n  }\n"): (typeof documents)["\n  query Clinics {\n    clinics {\n      id\n      name\n      suburb\n      phone\n      timeZone\n      address\n      latitude\n      longitude\n      openingHours\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
