@@ -62,6 +62,33 @@ export const PetQuery = graphql(`
       appointments {
         ...AppointmentFields
       }
+      vaccinations {
+        id
+        name
+        givenOn
+        dueOn
+      }
+    }
+  }
+`);
+
+export const AddPetMutation = graphql(`
+  mutation AddPet($input: AddPetInput!) {
+    addPet(input: $input) {
+      id
+      name
+      species
+      breed
+      birthDate
+      weightKg
+    }
+  }
+`);
+
+export const RescheduleAppointmentMutation = graphql(`
+  mutation RescheduleAppointment($input: RescheduleAppointmentInput!) {
+    rescheduleAppointment(input: $input) {
+      ...AppointmentFields
     }
   }
 `);

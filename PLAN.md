@@ -109,7 +109,13 @@ Data flow: screen → hook in `api/hooks.ts` → typed document from `gql/` →
 - [x] GitHub Actions CI: codegen check, type-check, lint, tests, expo-doctor
 - [ ] Braze or Airship in place of plain expo-notifications
 
-## 7. What "done" looks like
+## 7. Product features added after the first build
+
+- [x] Add a pet (React Hook Form + Zod with text inputs, optimistic create)
+- [x] Reschedule an appointment (optimistic move with rollback; server can refuse a taken slot)
+- [x] Vaccination records on the pet screen, with overdue / due-soon badges and a booking shortcut
+
+## 8. What "done" looks like
 
 - `npm run dev` starts the mock API and the app
 - `npm test` and `npx tsc --noEmit` pass

@@ -12,19 +12,31 @@
 import type { QueryClient } from '@tanstack/react-query';
 
 import type {
+  AddPetInput,
+  AddPetMutation as AddPetData,
   AppointmentFieldsFragment,
   BookAppointmentInput,
   ClinicsQuery as ClinicsData,
   PetsQuery as PetsData,
+  RescheduleAppointmentInput,
 } from '@/gql/graphql';
 
 import { gqlRequest } from './client';
-import { BookAppointmentMutation, CancelAppointmentMutation } from './documents';
+import {
+  AddPetMutation,
+  BookAppointmentMutation,
+  CancelAppointmentMutation,
+  RescheduleAppointmentMutation,
+} from './documents';
 import { mutationKeys, queryKeys } from './keys';
 
 export type Appointment = AppointmentFieldsFragment;
+export type PetSummary = PetsData['pets'][number];
 
 type Snapshot = { previousList: Appointment[] | undefined };
+type DetailSnapshot = Snapshot & { previousDetail: Appointment | null | undefined };
+
+const byStart = (a: Appointment, b: Appointment) => a.startsAt.localeCompare(b.startsAt);
 
 export const TEMP_ID_PREFIX = 'temp-';
 export const isPendingSync = (appointment: Pick<Appointment, 'id'>) =>
@@ -40,6 +52,56 @@ function invalidateAppointmentData(client: QueryClient) {
 
 export function registerMutationDefaults(client: QueryClient) {
   const listKey = queryKeys.appointments.list();
+
+  client.setMutationDefaults<Appointment, Error, RescheduleAppointmentInput, DetailSnapshot>(
+    mutationKeys.rescheduleAppointment,
+    {
+      mutationFn: async (input) =>
+        (await gqlRequest(RescheduleAppointmentMutation, { input })).rescheduleAppointment,
+      onMutate: async ({ id, startsAt }) => {
+        await client.cancelQueries({ queryKey: queryKeys.appointments.all });
+        const detailKey = queryKeys.appointments.detail(id);
+        const previousList = client.getQueryData<Appointment[]>(listKey);
+        const previousDetail = client.getQueryData<Appointment | null>(detailKey);
+
+        // The list is sorted by time, so a moved appointment may change position.
+        client.setQueryData<Appointment[]>(listKey, (old) =>
+          old?.map((a) => (a.id === id ? { ...a, startsAt } : a)).sort(byStart),
+        );
+        client.setQueryData<Appointment | null>(detailKey, (old) => (old ? { ...old, startsAt } : old));
+        return { previousList, previousDetail };
+      },
+      onError: (_error, { id }, snapshot) => {
+        // Both cached copies changed, so both are restored.
+        if (snapshot?.previousList) client.setQueryData(listKey, snapshot.previousList);
+        if (snapshot?.previousDetail) {
+          client.setQueryData(queryKeys.appointments.detail(id), snapshot.previousDetail);
+        }
+      },
+      onSettled: () => invalidateAppointmentData(client),
+    },
+  );
+
+  client.setMutationDefaults<AddPetData['addPet'], Error, AddPetInput, { previousPets?: PetSummary[] }>(
+    mutationKeys.addPet,
+    {
+      mutationFn: async (input) => (await gqlRequest(AddPetMutation, { input })).addPet,
+      onMutate: async (input) => {
+        const petsKey = queryKeys.pets.list();
+        await client.cancelQueries({ queryKey: petsKey });
+        const previousPets = client.getQueryData<PetSummary[]>(petsKey);
+        client.setQueryData<PetSummary[]>(petsKey, (old) => [
+          ...(old ?? []),
+          { ...input, id: `${TEMP_ID_PREFIX}${Date.now()}` },
+        ]);
+        return { previousPets };
+      },
+      onError: (_error, _input, snapshot) => {
+        if (snapshot?.previousPets) client.setQueryData(queryKeys.pets.list(), snapshot.previousPets);
+      },
+      onSettled: () => client.invalidateQueries({ queryKey: queryKeys.pets.all }),
+    },
+  );
 
   client.setMutationDefaults<Appointment, Error, string, Snapshot>(mutationKeys.cancelAppointment, {
     mutationFn: async (id) => (await gqlRequest(CancelAppointmentMutation, { id })).cancelAppointment,

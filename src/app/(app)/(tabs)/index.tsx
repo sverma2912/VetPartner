@@ -2,8 +2,18 @@ import { router } from 'expo-router';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { useAppointments, useMe, usePets } from '@/api/hooks';
+import { isPendingSync } from '@/api/mutations';
 import { AppointmentCard } from '@/components/appointment-card';
-import { AppText, Button, Card, LoadingView, MessageView, Screen, Section } from '@/components/kit';
+import {
+  AppText,
+  Badge,
+  Button,
+  Card,
+  LoadingView,
+  MessageView,
+  Screen,
+  Section,
+} from '@/components/kit';
 import { Spacing } from '@/constants/theme';
 import { formatAge, isUpcoming, speciesEmoji } from '@/lib/format';
 
@@ -67,24 +77,40 @@ export default function HomeScreen() {
 
       <Section title="Your pets">
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.pets}>
-          {pets.data.map((pet) => (
-            <Card
-              key={pet.id}
-              style={styles.pet}
-              accessibilityLabel={`${pet.name}, ${pet.breed}`}
-              onPress={() => router.push({ pathname: '/pet/[id]', params: { id: pet.id } })}>
-              <AppText style={styles.emoji}>{speciesEmoji(pet.species)}</AppText>
-              <View>
-                <AppText variant="heading">{pet.name}</AppText>
-                <AppText variant="caption" muted numberOfLines={1}>
-                  {pet.breed}
-                </AppText>
-                <AppText variant="caption" muted>
-                  {formatAge(pet.birthDate)}
-                </AppText>
-              </View>
-            </Card>
-          ))}
+          {pets.data.map((pet) => {
+            // A pet added offline has no server id yet, so it can't be opened.
+            const pending = isPendingSync(pet);
+            return (
+              <Card
+                key={pet.id}
+                style={styles.pet}
+                accessibilityLabel={`${pet.name}, ${pet.breed}${pending ? ', waiting to sync' : ''}`}
+                onPress={
+                  pending
+                    ? undefined
+                    : () => router.push({ pathname: '/pet/[id]', params: { id: pet.id } })
+                }>
+                <AppText style={styles.emoji}>{speciesEmoji(pet.species)}</AppText>
+                <View>
+                  <AppText variant="heading">{pet.name}</AppText>
+                  <AppText variant="caption" muted numberOfLines={1}>
+                    {pet.breed}
+                  </AppText>
+                  <AppText variant="caption" muted>
+                    {formatAge(pet.birthDate)}
+                  </AppText>
+                </View>
+                {pending ? <Badge label="Waiting to sync" tone="warn" /> : null}
+              </Card>
+            );
+          })}
+          <Card
+            style={[styles.pet, styles.addPet]}
+            accessibilityLabel="Add a pet"
+            onPress={() => router.push('/pet/new')}>
+            <AppText style={styles.emoji}>＋</AppText>
+            <AppText variant="heading">Add a pet</AppText>
+          </Card>
         </ScrollView>
       </Section>
     </Screen>
@@ -94,5 +120,6 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   pets: { gap: Spacing.three, paddingRight: Spacing.three },
   pet: { width: 150 },
+  addPet: { justifyContent: 'center', alignItems: 'center', borderStyle: 'dashed' },
   emoji: { fontSize: 36, lineHeight: 44 },
 });

@@ -1,19 +1,24 @@
 import { onlineManager } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
+import { useRef } from 'react';
 
 import { useBookAppointment, useClinics, usePets } from '@/api/hooks';
 import { LoadingView, MessageView, Screen } from '@/components/kit';
 import { BookingForm } from '@/features/booking/booking-form';
-import { toBookingInput } from '@/features/booking/schema';
+import { REASONS, toBookingInput } from '@/features/booking/schema';
 import { track } from '@/monitoring/analytics';
 import { scheduleAppointmentReminder } from '@/notifications';
 
 export default function BookScreen() {
-  // Optional ?petId=... lets a link or the pet screen preselect the pet.
-  const { petId } = useLocalSearchParams<{ petId?: string }>();
+  // Optional ?petId=...&reason=... let a link or another screen preselect choices.
+  // Route params are untrusted text, so the reason is only used if it's a real one.
+  const { petId, reason } = useLocalSearchParams<{ petId?: string; reason?: string }>();
+  const defaultReason = REASONS.find((r) => r === reason);
   const pets = usePets();
   const clinics = useClinics();
   const book = useBookAppointment();
+  // Accept only the first submit: a fast double tap must not book twice.
+  const submitted = useRef(false);
 
   if (pets.isPending || clinics.isPending) {
     return pets.fetchStatus === 'paused' || clinics.fetchStatus === 'paused' ? (
@@ -41,7 +46,10 @@ export default function BookScreen() {
         pets={pets.data}
         clinics={clinics.data}
         defaultPetId={petId}
+        defaultReason={defaultReason}
         onSubmit={(values) => {
+          if (submitted.current) return;
+          submitted.current = true;
           // mutate (not mutateAsync): the optimistic placeholder appears at once, and when
           // offline the request waits in the queue, so there is nothing to await here.
           track('appointment_booked', {

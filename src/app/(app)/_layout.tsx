@@ -48,6 +48,8 @@ export default function AppLayout() {
         <Stack.Screen name="pet/[id]" options={{ title: 'Pet' }} />
         <Stack.Screen name="appointment/[id]" options={{ title: 'Appointment' }} />
         <Stack.Screen name="book" options={{ title: 'Book appointment', presentation: 'modal' }} />
+        <Stack.Screen name="pet/new" options={{ title: 'Add a pet', presentation: 'modal' }} />
+        <Stack.Screen name="reschedule/[id]" options={{ title: 'Reschedule', presentation: 'modal' }} />
       </Stack>
       <OfflineBanner />
     </View>

@@ -1,6 +1,6 @@
 import { onlineManager } from '@tanstack/react-query';
 import * as Linking from 'expo-linking';
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Platform, StyleSheet } from 'react-native';
 
@@ -95,6 +95,17 @@ export default function AppointmentScreen() {
         <AppText color={theme.danger} accessibilityRole="alert">
           The appointment wasn’t cancelled. Try again.
         </AppText>
+      ) : null}
+
+      {canCancel ? (
+        <Button
+          testID="reschedule-appointment"
+          title="Reschedule"
+          variant="secondary"
+          onPress={() =>
+            router.push({ pathname: '/reschedule/[id]', params: { id: appointment.id } })
+          }
+        />
       ) : null}
 
       {canCancel ? (

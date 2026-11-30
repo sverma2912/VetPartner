@@ -60,9 +60,36 @@ const appointments: AppointmentRow[] = [
   { id: 'appt-3', petId: 'pet-1', clinicId: 'clinic-1', startsAt: inDays(-40, 9), reason: 'CHECKUP', notes: 'All clear', status: 'COMPLETED' },
 ];
 let nextId = 4;
+let nextPetId = 4;
+
+type VaccinationRow = {
+  id: string;
+  petId: string;
+  name: string;
+  givenOn: string;
+  dueOn: string | null;
+};
+
+/** An ISO date (no time) `days` from today. */
+function dateInDays(days: number): string {
+  return inDays(days, 12).slice(0, 10);
+}
+
+const vaccinations: VaccinationRow[] = [
+  // Biscuit's C5 is due in a few weeks; the pet screen flags it.
+  { id: 'vax-1', petId: 'pet-1', name: 'C5', givenOn: dateInDays(-340), dueOn: dateInDays(25) },
+  { id: 'vax-2', petId: 'pet-1', name: 'Heartworm (yearly injection)', givenOn: dateInDays(-120), dueOn: dateInDays(245) },
+  // Miso's F3 booster is overdue.
+  { id: 'vax-3', petId: 'pet-2', name: 'F3', givenOn: dateInDays(-380), dueOn: dateInDays(-15) },
+  { id: 'vax-4', petId: 'pet-3', name: 'RHDV2', givenOn: dateInDays(-60), dueOn: dateInDays(305) },
+];
 
 function notFound(what: string): never {
   throw new GraphQLError(`${what} not found`, { extensions: { code: 'NOT_FOUND' } });
+}
+
+function badInput(message: string): never {
+  throw new GraphQLError(message, { extensions: { code: 'BAD_USER_INPUT' } });
 }
 
 const schema = createSchema({
@@ -106,9 +133,41 @@ const schema = createSchema({
         row.status = 'CANCELLED';
         return row;
       },
+      rescheduleAppointment: (
+        _: unknown,
+        { input }: { input: { id: string; startsAt: string } },
+      ) => {
+        const row = appointments.find((a) => a.id === input.id) ?? notFound('Appointment');
+        if (row.status !== 'BOOKED') badInput('Only booked appointments can be moved');
+        if (new Date(input.startsAt).getTime() <= Date.now()) {
+          badInput('Appointment must be in the future');
+        }
+        // A slot is taken if another booking at the same clinic starts at the same time.
+        const clash = appointments.some(
+          (a) =>
+            a.id !== row.id &&
+            a.status === 'BOOKED' &&
+            a.clinicId === row.clinicId &&
+            new Date(a.startsAt).getTime() === new Date(input.startsAt).getTime(),
+        );
+        if (clash) badInput('That time is already taken. Choose another.');
+        row.startsAt = input.startsAt;
+        return row;
+      },
+      addPet: (_: unknown, { input }: { input: Omit<PetRow, 'id'> }) => {
+        if (!input.name.trim()) badInput('Name is required');
+        if (input.weightKg <= 0) badInput('Weight must be more than 0');
+        const pet: PetRow = { id: `pet-${nextPetId++}`, ...input, name: input.name.trim() };
+        pets.push(pet);
+        return pet;
+      },
     },
     Pet: {
       appointments: (pet: PetRow) => appointments.filter((a) => a.petId === pet.id),
+      vaccinations: (pet: PetRow) =>
+        vaccinations
+          .filter((v) => v.petId === pet.id)
+          .sort((a, b) => (a.dueOn ?? '9999').localeCompare(b.dueOn ?? '9999')),
     },
     Appointment: {
       pet: (a: AppointmentRow) => pets.find((p) => p.id === a.petId),

@@ -3,7 +3,7 @@
  */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import type { BookAppointmentInput } from '@/gql/graphql';
+import type { AddPetInput, BookAppointmentInput, RescheduleAppointmentInput } from '@/gql/graphql';
 
 import { gqlRequest } from './client';
 import {
@@ -15,9 +15,9 @@ import {
   PetsQuery,
 } from './documents';
 import { mutationKeys, queryKeys } from './keys';
-import type { Appointment } from './mutations';
+import type { Appointment, PetSummary } from './mutations';
 
-export type { Appointment } from './mutations';
+export type { Appointment, PetSummary } from './mutations';
 
 const ONE_HOUR = 60 * 60 * 1000;
 
@@ -84,5 +84,17 @@ export function useCancelAppointment() {
 export function useBookAppointment() {
   return useMutation<Appointment, Error, BookAppointmentInput>({
     mutationKey: mutationKeys.bookAppointment,
+  });
+}
+
+export function useRescheduleAppointment() {
+  return useMutation<Appointment, Error, RescheduleAppointmentInput>({
+    mutationKey: mutationKeys.rescheduleAppointment,
+  });
+}
+
+export function useAddPet() {
+  return useMutation<PetSummary, Error, AddPetInput>({
+    mutationKey: mutationKeys.addPet,
   });
 }

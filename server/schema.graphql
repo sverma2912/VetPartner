@@ -46,6 +46,30 @@ type Pet {
   birthDate: String!
   weightKg: Float!
   appointments: [Appointment!]!
+  vaccinations: [Vaccination!]!
+}
+
+type Vaccination {
+  id: ID!
+  "e.g. C5, F3, RHDV2"
+  name: String!
+  "ISO date the dose was given"
+  givenOn: String!
+  "ISO date the next dose is due, if a booster is needed"
+  dueOn: String
+}
+
+input AddPetInput {
+  name: String!
+  species: Species!
+  breed: String!
+  birthDate: String!
+  weightKg: Float!
+}
+
+input RescheduleAppointmentInput {
+  id: ID!
+  startsAt: String!
 }
 
 type Appointment {
@@ -79,4 +103,6 @@ type Query {
 type Mutation {
   bookAppointment(input: BookAppointmentInput!): Appointment!
   cancelAppointment(id: ID!): Appointment!
+  rescheduleAppointment(input: RescheduleAppointmentInput!): Appointment!
+  addPet(input: AddPetInput!): Pet!
 }

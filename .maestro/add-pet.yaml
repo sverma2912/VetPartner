@@ -1,0 +1,26 @@
+# Add a pet from Home and see it in the list.
+appId: com.example.pawportal
+name: Add a pet
+---
+- runFlow: subflows/sign-in-demo.yaml
+- scrollUntilVisible:
+    element: "Add a pet"
+    direction: RIGHT
+- tapOn: "Add a pet"
+- tapOn:
+    id: pet-name
+- inputText: "Kiwi"
+- tapOn: ".*Bird"
+- tapOn:
+    id: pet-breed
+- inputText: "Cockatiel"
+- tapOn:
+    id: pet-birth-date
+- inputText: "2023-02-14"
+- tapOn:
+    id: pet-weight
+- inputText: "0.09"
+- hideKeyboard
+- tapOn:
+    id: submit-pet
+- assertVisible: "Kiwi"

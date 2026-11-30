@@ -19,6 +19,8 @@ export type AnalyticsEvents = {
   screen_viewed: { path: string };
   appointment_booked: { reason: string; clinicId: string; offline: boolean };
   appointment_cancelled: { offline: boolean };
+  appointment_rescheduled: { offline: boolean };
+  pet_added: { species: string };
   reminder_scheduled: { test: boolean };
   push_registered: { ok: boolean };
   deep_link_opened: { path: string; source: 'link' | 'notification' };

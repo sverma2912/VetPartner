@@ -21,4 +21,6 @@ export const queryKeys = {
 export const mutationKeys = {
   bookAppointment: ['appointments', 'book'] as const,
   cancelAppointment: ['appointments', 'cancel'] as const,
+  rescheduleAppointment: ['appointments', 'reschedule'] as const,
+  addPet: ['pets', 'add'] as const,
 };

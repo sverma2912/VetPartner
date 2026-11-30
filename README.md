@@ -5,8 +5,9 @@ React Native stack: Expo, Expo Router, GraphQL with Codegen, TanStack Query with
 offline support, React Hook Form with Zod, OAuth 2.0 + PKCE, push notifications, deep
 links, and tests with Jest, React Native Testing Library and MSW.
 
-Pet owners can see their pets and appointments, book a visit, cancel one (including
-while offline), and open any screen from a link or a notification.
+Pet owners can see their pets and appointments, add a pet, see which vaccinations
+are due, book, reschedule or cancel a visit (including while offline), and open any
+screen from a link or a notification.
 
 See [PLAN.md](PLAN.md) for the design and how each requirement maps to the code.
 
@@ -55,6 +56,12 @@ Push notifications, SecureStore and native deep links need a development build
    device, see [docs/deep-links.md](docs/deep-links.md).
 5. **Restart with no API:** stop the API and reload. Your data is still there, served
    from the persisted cache.
+6. **Vaccinations:** open Miso. The F3 booster is overdue, with a shortcut to book it.
+7. **Reschedule into a taken slot:** book one pet at a clinic and time, then try to move
+   another booking at the same clinic into that slot. The server refuses, the change rolls
+   back, and the reason is shown.
+8. **Add a pet:** use the **Add a pet** card on Home. Submit it empty to see the field
+   errors.
 
 ## Where to look, concept by concept
 
@@ -70,6 +77,12 @@ A suggested reading order:
 | Optimistic updates and rollback | `src/api/mutations.ts` |
 | Offline: persisted cache, queued mutations | `src/api/query-client.ts`, `src/components/offline-banner.tsx` |
 | Forms with Zod | `src/features/booking/schema.ts`, `booking-form.tsx` |
+| Text-input forms: string values, parsing, focus order | `src/features/pets/schema.ts`, `pet-form.tsx`, `src/components/text-field.tsx` |
+| Optimistic update that moves an item, with rollback of two caches | `rescheduleAppointment` in `src/api/mutations.ts` |
+| Waiting for the server when it can refuse; queueing when offline | `src/app/(app)/reschedule/[id].tsx` |
+| Static vs dynamic routes (`pet/new` beside `pet/[id]`) | `src/app/(app)/pet/` |
+| Closing a screen opened from a deep link | `src/lib/navigation.ts` |
+| Date logic that ignores the time of day | `vaccinationStatus` in `src/lib/format.ts` |
 | OAuth 2.0 + PKCE, token storage, refresh | `src/auth/oidc.ts`, `src/auth/auth-context.tsx`, `src/auth/storage.ts` |
 | Deep links (and links before sign-in) | `src/app/+native-intent.tsx`, `src/auth/pending-link.ts` |
 | Push and local notifications | `src/notifications/index.ts` |

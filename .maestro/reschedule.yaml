@@ -1,0 +1,17 @@
+# Move Miso's dental visit to a new day and time.
+appId: com.example.pawportal
+name: Reschedule an appointment
+---
+- runFlow: subflows/sign-in-demo.yaml
+- tapOn: "Appointments"
+- tapOn: "Miso · Dental"
+- tapOn:
+    id: reschedule-appointment
+- tapOn:
+    text: "(Mon|Tue|Wed|Thu|Fri|Sat), \d+ \w+"
+    index: 0
+- tapOn: "11:00"
+- tapOn:
+    id: submit-reschedule
+- assertVisible:
+    text: ".*11:00.*"

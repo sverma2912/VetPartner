@@ -24,6 +24,29 @@ export function formatDate(iso: string): string {
   return new Date(iso).toLocaleDateString(LOCALE, { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
+export type VaccinationStatus =
+  | { kind: 'overdue'; days: number }
+  | { kind: 'dueSoon'; days: number }
+  | { kind: 'upToDate' }
+  | { kind: 'noBooster' };
+
+/** Due within this many days counts as "due soon". */
+export const DUE_SOON_DAYS = 30;
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** Compares calendar dates (local midnight to local midnight), so the time of day doesn't matter. */
+export function vaccinationStatus(dueOn: string | null, now: Date = new Date()): VaccinationStatus {
+  if (!dueOn) return { kind: 'noBooster' };
+  const [y, m, d] = dueOn.split('-').map(Number);
+  const due = new Date(y, m - 1, d).getTime();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const days = Math.round((due - today) / DAY_MS);
+  if (days < 0) return { kind: 'overdue', days: -days };
+  if (days <= DUE_SOON_DAYS) return { kind: 'dueSoon', days };
+  return { kind: 'upToDate' };
+}
+
 /** "3 yr 2 mo", or "5 mo" for a young animal. */
 export function formatAge(birthDate: string, now: Date = new Date()): string {
   const born = new Date(birthDate);

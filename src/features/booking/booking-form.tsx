@@ -28,10 +28,11 @@ export type BookingFormProps = {
   pets: { id: string; name: string }[];
   clinics: { id: string; name: string; suburb: string }[];
   defaultPetId?: string;
+  defaultReason?: BookingFormValues['reason'];
   onSubmit: (values: BookingFormValues) => void;
 };
 
-export function BookingForm({ pets, clinics, defaultPetId, onSubmit }: BookingFormProps) {
+export function BookingForm({ pets, clinics, defaultPetId, defaultReason, onSubmit }: BookingFormProps) {
   const theme = useTheme();
   const {
     control,
@@ -42,7 +43,7 @@ export function BookingForm({ pets, clinics, defaultPetId, onSubmit }: BookingFo
     defaultValues: {
       petId: pets.some((p) => p.id === defaultPetId) ? defaultPetId : pets.length === 1 ? pets[0].id : '',
       clinicId: '',
-      reason: 'CHECKUP',
+      reason: defaultReason ?? 'CHECKUP',
       day: '',
       time: '',
       notes: '',
