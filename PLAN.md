@@ -120,6 +120,7 @@ Data flow: screen → hook in `api/hooks.ts` → typed document from `gql/` →
 - [x] Appointment history with cursor pagination (useInfiniteQuery)
 - [x] Server-sent push: token registration, Expo push tickets and receipts, unregister on sign-out
 - [x] Optional biometric app lock, with the screen hidden in the app switcher
+- [x] Demo OpenID Connect provider in the mock API: PKCE, rotating refresh tokens, revocation; API enforces tokens
 
 ## 8. What "done" looks like
 

@@ -15,6 +15,8 @@ import {
   makeRedirectUri,
   refreshAsync,
   ResponseType,
+  revokeAsync,
+  TokenTypeHint,
   useAuthRequest,
   useAutoDiscovery,
   type TokenResponse,
@@ -106,6 +108,25 @@ export function needsRefresh(session: Session): boolean {
     session.expiresAt !== undefined &&
     session.expiresAt - EXPIRY_MARGIN_MS <= Date.now()
   );
+}
+
+/**
+ * Ends the session at the provider (RFC 7009), so the refresh token can't be used
+ * again even if a copy of it survives somewhere. Best effort: sign-out must still
+ * finish when the provider can't be reached.
+ */
+export async function revokeSession(session: Session): Promise<void> {
+  if (session.kind !== 'oidc' || !session.refreshToken) return;
+  try {
+    const discovery = await fetchDiscoveryAsync(config.oidc.issuer);
+    if (!discovery.revocationEndpoint) return;
+    await revokeAsync(
+      { clientId: config.oidc.clientId, token: session.refreshToken, tokenTypeHint: TokenTypeHint.RefreshToken },
+      discovery,
+    );
+  } catch {
+    // Ignored on purpose; the token expires on its own.
+  }
 }
 
 /** Returns a refreshed session, or null if the refresh token is missing or rejected. */

@@ -74,7 +74,8 @@
     "web": "expo start --web",
     "lint": "expo lint",
     "typecheck": "tsc --noEmit",
-    "test": "jest"
+    "test": "jest",
+    "test:server": "tsx --test server/*.test.ts"
   },
   "private": true
 }

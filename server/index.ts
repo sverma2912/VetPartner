@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { GraphQLError } from 'graphql';
 import { createSchema, createYoga } from 'graphql-yoga';
 
+import { handleOidc, oidc } from './oidc-http';
 import { isExpoPushToken, registerToken, sendPush, unregisterToken } from './push';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -281,16 +282,31 @@ const schema = createSchema({
   },
 });
 
+/** The "Try the demo" button's token. Real sessions use tokens from /oidc. */
+const DEMO_TOKEN = 'demo-token';
+
+/**
+ * Set ACCEPT_ANY_TOKEN=1 when the app signs in with an outside provider (Auth0,
+ * Entra ID...): this mock can't check that provider's tokens, so it accepts any.
+ * Never do this in a real API; it would verify the JWT signature and audience.
+ */
+const ACCEPT_ANY_TOKEN = process.env.ACCEPT_ANY_TOKEN === '1';
+if (ACCEPT_ANY_TOKEN) console.warn('[auth] ACCEPT_ANY_TOKEN=1: any bearer token is accepted');
+
 const yoga = createYoga({
   schema,
-  // Every operation needs a bearer token. Any non-empty token is accepted:
-  // this is a demo API, it does not validate the token.
+  // Every operation needs a valid bearer token: one issued by the mock identity
+  // provider (and not expired), or the fixed demo token. Anything else gets 401,
+  // which is what makes the app refresh its token or sign out.
   context: ({ request }) => {
-    const auth = request.headers.get('authorization') ?? '';
-    if (request.method === 'POST' && !/^Bearer\s+\S+/.test(auth)) {
-      throw new GraphQLError('Missing bearer token', {
-        extensions: { code: 'UNAUTHENTICATED', http: { status: 401 } },
-      });
+    if (request.method === 'POST') {
+      const token = /^Bearer\s+(\S+)$/.exec(request.headers.get('authorization') ?? '')?.[1];
+      const valid = token && (ACCEPT_ANY_TOKEN || token === DEMO_TOKEN || oidc.validateAccessToken(token));
+      if (!valid) {
+        throw new GraphQLError(token ? 'Access token is invalid or expired' : 'Missing bearer token', {
+          extensions: { code: 'UNAUTHENTICATED', http: { status: 401 } },
+        });
+      }
     }
     return { origin: new URL(request.url).origin };
   },
@@ -298,8 +314,16 @@ const yoga = createYoga({
 
 const port = Number(process.env.PORT ?? 4000);
 
-// Photos are plain HTTP GETs next to the GraphQL endpoint; everything else goes to Yoga.
-const server = createServer((req, res) => {
+// /oidc/* is the identity provider, /photos/* serves images, everything else is GraphQL.
+const server = createServer(async (req, res) => {
+  const origin = `http://${req.headers.host ?? `localhost:${port}`}`;
+  try {
+    if (await handleOidc(req, res, origin)) return;
+  } catch (error) {
+    console.error('[oidc] error', error);
+    if (!res.headersSent) res.writeHead(500).end();
+    return;
+  }
   const match = req.method === 'GET' ? /^\/photos\/([\w-]+)/.exec(req.url ?? '') : null;
   if (!match) {
     void yoga(req, res);

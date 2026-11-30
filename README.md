@@ -40,7 +40,8 @@ Push notifications, SecureStore and native deep links need a development build
 | `npm run server` | Mock API only (restarts on change) |
 | `npm run web` | App in the browser |
 | `npm run codegen` | Regenerate `src/gql/` after changing a query or the schema |
-| `npm test` | Jest suite |
+| `npm test` | Jest suite (app) |
+| `npm run test:server` | Identity provider tests (Node test runner) |
 | `npm run typecheck` | TypeScript |
 | `npm run lint` | ESLint |
 
@@ -115,15 +116,31 @@ A suggested reading order:
 | Long lists with view recycling | `src/app/(app)/(tabs)/appointments.tsx` (FlashList), `src/lib/appointment-rows.ts` |
 | CI on every pull request | `.github/workflows/ci.yml`, `.github/pull_request_template.md` |
 
-## Sign-in with a real identity provider
+## Sign-in (OAuth 2.0 + PKCE)
 
-The **Try the demo** button skips sign-in. To use the real PKCE flow, register a public
-client (no secret) with any OpenID Connect provider: Auth0, Okta, Keycloak, Microsoft
-Entra ID and others all work. Add the redirect URI `pawportal://auth/callback` (and
-`http://localhost:8081/auth/callback` for web), then fill in `.env` from
-[.env.example](.env.example).
+**Sign in with your clinic account** runs the real authorization-code flow with PKCE
+against a demo identity provider built into the mock API (`server/oidc-*.ts`). It
+behaves like a real provider:
 
-The mock API accepts any bearer token, so a real provider's token works with it too.
+- a discovery document at `/oidc/.well-known/openid-configuration`
+- a sign-in page (one demo account, no password)
+- codes that work once, expire after 60 seconds and require the matching PKCE verifier
+- access tokens that expire after 5 minutes (`OIDC_ACCESS_TTL=90` to see refreshes sooner)
+- refresh tokens that rotate on every use; reusing an old one ends the whole session
+- revocation on sign-out
+
+The API rejects missing, made-up and expired tokens with 401. The app refreshes its
+token a minute before it expires, sharing one refresh between requests that arrive
+together, and signs out if the refresh is refused. **Try the demo** skips all of this
+and uses a fixed demo token.
+
+The provider's rules have their own tests: `npm run test:server`.
+
+**Using a real provider instead:** register a public client (no secret) with Auth0,
+Okta, Keycloak, Microsoft Entra ID or similar, with the redirect URI
+`pawportal://auth/callback` (and `http://localhost:8081/auth/callback` for web). Fill
+in `.env` from [.env.example](.env.example), and start the mock API with
+`ACCEPT_ANY_TOKEN=1`, because it can't check another provider's tokens.
 
 ## Git workflow
 

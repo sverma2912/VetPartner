@@ -23,7 +23,7 @@ import { setMonitoringUser } from '@/monitoring/sentry';
 import { unregisterTokenFromServer } from '@/notifications/server-registration';
 
 import { clearAppLockSetting } from './app-lock';
-import { needsRefresh, refreshSession } from './oidc';
+import { needsRefresh, refreshSession, revokeSession } from './oidc';
 import { setSignedInForLinks } from './pending-link';
 import { loadSession, saveSession, type Session } from './storage';
 
@@ -70,8 +70,10 @@ export function AuthProvider({ children }: PropsWithChildren) {
     signingOut.current = true;
     try {
       track('sign_out', {});
-      // Needs the session's token, so it runs before the session is cleared.
+      // Both need the current session, so they run before it is cleared.
+      const session = sessionRef.current;
       await unregisterTokenFromServer();
+      if (session) await revokeSession(session);
       identify(null);
       setMonitoringUser(null);
       await apply(null);

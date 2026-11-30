@@ -37,6 +37,8 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: npm test -- --ci
+      - name: Server tests (identity provider rules)
+        run: npm run test:server
 
   doctor:
     name: Expo doctor
