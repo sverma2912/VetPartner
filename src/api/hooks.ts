@@ -1,7 +1,7 @@
 /**
  * The hooks screens use. Screens never touch graphql-request or query keys directly.
  */
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import type {
   AddPetInput,
@@ -12,6 +12,7 @@ import type {
 
 import { gqlRequest } from './client';
 import {
+  AppointmentHistoryQuery,
   AppointmentQuery,
   AppointmentsQuery,
   ClinicsQuery,
@@ -126,5 +127,31 @@ export function useSetPetPhoto() {
         old ? { ...old, photoUrl } : old,
       );
     },
+  });
+}
+
+export const HISTORY_PAGE_SIZE = 20;
+
+/**
+ * Past and cancelled appointments, loaded a page at a time.
+ *
+ * useInfiniteQuery keeps every loaded page in one cache entry. getNextPageParam
+ * reads the cursor from the last page; returning undefined means "no more pages",
+ * which sets hasNextPage to false. `select` flattens the pages into one list.
+ */
+export function useAppointmentHistory() {
+  return useInfiniteQuery({
+    queryKey: queryKeys.appointments.history(),
+    queryFn: async ({ pageParam }) =>
+      (await gqlRequest(AppointmentHistoryQuery, { first: HISTORY_PAGE_SIZE, after: pageParam }))
+        .appointmentHistory,
+    initialPageParam: null as string | null,
+    getNextPageParam: (lastPage) =>
+      lastPage.pageInfo.hasNextPage ? lastPage.pageInfo.endCursor : undefined,
+    select: (data) => data.pages.flatMap((page) => page.nodes),
+    // On refresh or invalidation React Query refetches every loaded page, in order,
+    // each with the cursor from the freshly fetched page before it, so pages never
+    // overlap or skip rows. (maxPages would cap that, but it drops the oldest page,
+    // which only works with getPreviousPageParam; this list only pages forwards.)
   });
 }

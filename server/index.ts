@@ -10,6 +10,8 @@ import { fileURLToPath } from 'node:url';
 import { GraphQLError } from 'graphql';
 import { createSchema, createYoga } from 'graphql-yoga';
 
+import { isExpoPushToken, registerToken, sendPush, unregisterToken } from './push';
+
 const here = dirname(fileURLToPath(import.meta.url));
 const typeDefs = readFileSync(join(here, 'schema.graphql'), 'utf8');
 
@@ -59,7 +61,37 @@ const appointments: AppointmentRow[] = [
   { id: 'appt-2', petId: 'pet-2', clinicId: 'clinic-2', startsAt: inDays(9, 15), reason: 'DENTAL', notes: null, status: 'BOOKED' },
   { id: 'appt-3', petId: 'pet-1', clinicId: 'clinic-1', startsAt: inDays(-40, 9), reason: 'CHECKUP', notes: 'All clear', status: 'COMPLETED' },
 ];
+
+// Five years of history, so the history list has several pages to load.
+// Deterministic (no Math.random), so every restart serves the same data.
+const HISTORY_REASONS = ['CHECKUP', 'VACCINATION', 'DENTAL', 'OTHER'] as const;
+for (let i = 0; i < 60; i += 1) {
+  appointments.push({
+    id: `hist-${i + 1}`,
+    petId: `pet-${(i % 3) + 1}`,
+    clinicId: `clinic-${(i % 3) + 1}`,
+    startsAt: inDays(-60 - i * 29, 9 + (i % 7)),
+    reason: HISTORY_REASONS[i % HISTORY_REASONS.length],
+    notes: null,
+    status: i % 9 === 4 ? 'CANCELLED' : 'COMPLETED',
+  });
+}
 let nextId = 4;
+
+const isUpcoming = (a: AppointmentRow) =>
+  a.status === 'BOOKED' && new Date(a.startsAt).getTime() > Date.now();
+
+/** Newest first; id breaks ties so the order is total and cursors are unambiguous. */
+const newestFirst = (a: AppointmentRow, b: AppointmentRow) =>
+  b.startsAt.localeCompare(a.startsAt) || b.id.localeCompare(a.id);
+
+// The cursor is opaque to clients: base64 of the last row's sort key.
+const encodeCursor = (a: AppointmentRow) => Buffer.from(`${a.startsAt}|${a.id}`).toString('base64url');
+function decodeCursor(cursor: string): { startsAt: string; id: string } {
+  const [startsAt, id] = Buffer.from(cursor, 'base64url').toString('utf8').split('|');
+  if (!startsAt || !id) badInput('Invalid cursor');
+  return { startsAt, id };
+}
 let nextPetId = 4;
 
 type VaccinationRow = {
@@ -89,6 +121,24 @@ const photos = new Map<string, { bytes: Buffer; mimeType: string; version: numbe
 const MAX_PHOTO_BYTES = 2 * 1024 * 1024;
 const ALLOWED_PHOTO_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 
+/** e.g. "Booked: Biscuit, Thu 3 Dec, 2:00 pm" → opens that appointment when tapped. */
+function notifyAppointment(row: AppointmentRow, verb: 'Booked' | 'Moved') {
+  const pet = pets.find((p) => p.id === row.petId);
+  const clinic = clinics.find((c) => c.id === row.clinicId);
+  const when = new Date(row.startsAt).toLocaleString('en-AU', {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    hour: 'numeric',
+    minute: '2-digit',
+  });
+  sendPush({
+    title: `${verb}: ${pet?.name ?? 'Your pet'}, ${when}`,
+    body: `${clinic?.name ?? 'Your clinic'}. Tap to see the details.`,
+    url: `/appointment/${row.id}`,
+  });
+}
+
 function notFound(what: string): never {
   throw new GraphQLError(`${what} not found`, { extensions: { code: 'NOT_FOUND' } });
 }
@@ -104,7 +154,26 @@ const schema = createSchema({
       me: () => owner,
       pets: () => pets,
       pet: (_: unknown, { id }: { id: string }) => pets.find((p) => p.id === id) ?? null,
-      appointments: () => [...appointments].sort((a, b) => a.startsAt.localeCompare(b.startsAt)),
+      appointments: () =>
+        appointments.filter(isUpcoming).sort((a, b) => a.startsAt.localeCompare(b.startsAt)),
+      appointmentHistory: (_: unknown, { first, after }: { first: number; after?: string | null }) => {
+        if (first < 1 || first > 50) badInput('first must be between 1 and 50');
+        const history = appointments.filter((a) => !isUpcoming(a)).sort(newestFirst);
+        let start = 0;
+        if (after) {
+          // Keyset pagination: continue strictly after the cursor's position in the order.
+          const c = decodeCursor(after);
+          const cursorRow = { startsAt: c.startsAt, id: c.id } as AppointmentRow;
+          start = history.findIndex((a) => newestFirst(cursorRow, a) < 0);
+          if (start === -1) start = history.length;
+        }
+        const nodes = history.slice(start, start + first);
+        const hasNextPage = start + first < history.length;
+        return {
+          nodes,
+          pageInfo: { hasNextPage, endCursor: nodes.length ? encodeCursor(nodes[nodes.length - 1]) : null },
+        };
+      },
       appointment: (_: unknown, { id }: { id: string }) =>
         appointments.find((a) => a.id === id) ?? null,
       clinics: () => clinics,
@@ -131,6 +200,7 @@ const schema = createSchema({
           status: 'BOOKED',
         };
         appointments.push(row);
+        notifyAppointment(row, 'Booked');
         return row;
       },
       cancelAppointment: (_: unknown, { id }: { id: string }) => {
@@ -157,7 +227,17 @@ const schema = createSchema({
         );
         if (clash) badInput('That time is already taken. Choose another.');
         row.startsAt = input.startsAt;
+        notifyAppointment(row, 'Moved');
         return row;
+      },
+      registerPushToken: (_: unknown, { token }: { token: string }) => {
+        if (!isExpoPushToken(token)) badInput('Not an Expo push token');
+        registerToken(token);
+        return true;
+      },
+      unregisterPushToken: (_: unknown, { token }: { token: string }) => {
+        unregisterToken(token);
+        return true;
       },
       addPet: (_: unknown, { input }: { input: Omit<PetRow, 'id'> }) => {
         if (!input.name.trim()) badInput('Name is required');

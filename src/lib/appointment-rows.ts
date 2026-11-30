@@ -22,8 +22,20 @@ export type AppointmentRow =
   | { type: 'header'; key: string; title: string }
   | { type: 'appointment'; key: string; appointment: Appointment };
 
-export function toAppointmentRows(appointments: Appointment[], now: number = Date.now()): AppointmentRow[] {
-  const { upcoming, past } = groupAppointments(appointments, now);
+/**
+ * `current` is the upcoming-bookings query; `history` is the paged history query.
+ * Right after a cancel, the cancelled booking is still in `current` (changed
+ * optimistically) but not yet in `history`. It's shown at the top of history
+ * at once, and never twice once history has refetched.
+ */
+export function toAppointmentRows(
+  current: Appointment[],
+  history: Appointment[] = [],
+  now: number = Date.now(),
+): AppointmentRow[] {
+  const { upcoming, past: justEnded } = groupAppointments(current, now);
+  const seen = new Set(justEnded.map((a) => a.id));
+  const past = [...justEnded, ...history.filter((a) => !seen.has(a.id))];
   const rows: AppointmentRow[] = [];
   const addSection = (title: string, items: Appointment[]) => {
     if (items.length === 0) return;
@@ -31,6 +43,6 @@ export function toAppointmentRows(appointments: Appointment[], now: number = Dat
     for (const appointment of items) rows.push({ type: 'appointment', key: appointment.id, appointment });
   };
   addSection('Upcoming', upcoming);
-  addSection('Past and cancelled', past);
+  addSection('History', past);
   return rows;
 }

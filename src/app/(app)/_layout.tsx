@@ -6,6 +6,7 @@ import { useEffect } from 'react';
 import { View } from 'react-native';
 
 import { useMe } from '@/api/hooks';
+import { AppLockProvider } from '@/auth/app-lock';
 import { consumePendingLink } from '@/auth/pending-link';
 import { identify, track } from '@/monitoring/analytics';
 import { setMonitoringUser } from '@/monitoring/sentry';
@@ -42,23 +43,28 @@ export default function AppLayout() {
   }, [ownerId]);
 
   return (
-    <View style={{ flex: 1, backgroundColor: theme.background }}>
-      <Stack
-        screenOptions={{
-          headerBackButtonDisplayMode: 'minimal',
-          headerTintColor: theme.primary,
-          headerTitleStyle: { color: theme.text },
-          headerStyle: { backgroundColor: theme.background },
-          contentStyle: { backgroundColor: theme.background },
-        }}>
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="pet/[id]" options={{ title: 'Pet' }} />
-        <Stack.Screen name="appointment/[id]" options={{ title: 'Appointment' }} />
-        <Stack.Screen name="book" options={{ title: 'Book appointment', presentation: 'modal' }} />
-        <Stack.Screen name="pet/new" options={{ title: 'Add a pet', presentation: 'modal' }} />
-        <Stack.Screen name="reschedule/[id]" options={{ title: 'Reschedule', presentation: 'modal' }} />
-      </Stack>
-      <OfflineBanner />
-    </View>
+    <AppLockProvider>
+      <View style={{ flex: 1, backgroundColor: theme.background }}>
+        <Stack
+          screenOptions={{
+            headerBackButtonDisplayMode: 'minimal',
+            headerTintColor: theme.primary,
+            headerTitleStyle: { color: theme.text },
+            headerStyle: { backgroundColor: theme.background },
+            contentStyle: { backgroundColor: theme.background },
+          }}>
+          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+          <Stack.Screen name="pet/[id]" options={{ title: 'Pet' }} />
+          <Stack.Screen name="appointment/[id]" options={{ title: 'Appointment' }} />
+          <Stack.Screen name="book" options={{ title: 'Book appointment', presentation: 'modal' }} />
+          <Stack.Screen name="pet/new" options={{ title: 'Add a pet', presentation: 'modal' }} />
+          <Stack.Screen
+            name="reschedule/[id]"
+            options={{ title: 'Reschedule', presentation: 'modal' }}
+          />
+        </Stack>
+        <OfflineBanner />
+      </View>
+    </AppLockProvider>
   );
 }

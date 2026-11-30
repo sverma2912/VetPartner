@@ -117,6 +117,9 @@ Data flow: screen → hook in `api/hooks.ts` → typed document from `gql/` →
 - [x] Screen error boundaries with retry, reported to Sentry
 - [x] Pet photos: library or camera, permission handling, resize before upload, cached display
 - [x] Accessibility pass: contrast, names for buttons and tabs, hidden decorative emoji; dark mode checked
+- [x] Appointment history with cursor pagination (useInfiniteQuery)
+- [x] Server-sent push: token registration, Expo push tickets and receipts, unregister on sign-out
+- [x] Optional biometric app lock, with the screen hidden in the app switcher
 
 ## 8. What "done" looks like
 

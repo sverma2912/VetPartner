@@ -66,6 +66,11 @@ Push notifications, SecureStore and native deep links need a development build
    before upload and cached after the first download.
 10. **Screen crash:** Profile → Diagnostics → **Simulate a screen crash**. The tab bar
     stays usable; **Try again** brings the screen back.
+11. **History:** the Appointments tab loads five years of past visits 20 at a time as
+    you scroll (or with **Show older appointments**).
+12. **Push and app lock** (development build on a phone): Profile → **Turn on
+    notifications**, then book a visit to get a push from the server; turn on
+    **Lock with Face ID or fingerprint** under Privacy.
 
 ## Where to look, concept by concept
 
@@ -91,6 +96,10 @@ A suggested reading order:
 | Photos: permissions, picking, resizing, upload | `src/features/pets/photo.ts`, `photo-picker.tsx`; plugin options in `app.json` |
 | Image caching | `src/components/pet-avatar.tsx` (expo-image, versioned URLs) |
 | Shared GraphQL fragment | `PetFields` in `src/api/documents.ts` |
+| Infinite query with cursor pagination | `useAppointmentHistory` in `src/api/hooks.ts`; `appointmentHistory` in `server/index.ts` |
+| Merging two queries in one list without duplicates | `toAppointmentRows` in `src/lib/appointment-rows.ts` |
+| Server-sent push: tokens, tickets, receipts, cleanup | `server/push.ts`, `src/notifications/server-registration.ts` |
+| Biometric app lock and app-switcher privacy | `src/auth/app-lock.tsx`, `src/features/settings/app-lock-setting.tsx` |
 | Accessibility: names, roles, hidden decoration, contrast | `Button` in `src/components/kit.tsx`, tab options, `appointment-card.tsx`, `inputBorder` in `src/constants/theme.ts` |
 | OAuth 2.0 + PKCE, token storage, refresh | `src/auth/oidc.ts`, `src/auth/auth-context.tsx`, `src/auth/storage.ts` |
 | Deep links (and links before sign-in) | `src/app/+native-intent.tsx`, `src/auth/pending-link.ts` |

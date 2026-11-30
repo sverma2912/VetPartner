@@ -13,6 +13,7 @@ export const queryKeys = {
   appointments: {
     all: ['appointments'] as const,
     list: () => ['appointments', 'list'] as const,
+    history: () => ['appointments', 'history'] as const,
     detail: (id: string) => ['appointments', 'detail', id] as const,
   },
 };

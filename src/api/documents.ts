@@ -108,6 +108,20 @@ export const AppointmentsQuery = graphql(`
   }
 `);
 
+export const AppointmentHistoryQuery = graphql(`
+  query AppointmentHistory($first: Int!, $after: String) {
+    appointmentHistory(first: $first, after: $after) {
+      nodes {
+        ...AppointmentFields
+      }
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
+    }
+  }
+`);
+
 export const AppointmentQuery = graphql(`
   query Appointment($id: ID!) {
     appointment(id: $id) {
@@ -140,5 +154,17 @@ export const CancelAppointmentMutation = graphql(`
     cancelAppointment(id: $id) {
       ...AppointmentFields
     }
+  }
+`);
+
+export const RegisterPushTokenMutation = graphql(`
+  mutation RegisterPushToken($token: String!) {
+    registerPushToken(token: $token)
+  }
+`);
+
+export const UnregisterPushTokenMutation = graphql(`
+  mutation UnregisterPushToken($token: String!) {
+    unregisterPushToken(token: $token)
   }
 `);

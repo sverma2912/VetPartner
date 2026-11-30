@@ -52,6 +52,12 @@
           "cameraPermission": "PawPortal uses the camera so you can take a picture of your pet.",
           "microphonePermission": false
         }
+      ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "PawPortal uses Face ID to keep your pets’ health details private."
+        }
       ]
     ],
     "experiments": {

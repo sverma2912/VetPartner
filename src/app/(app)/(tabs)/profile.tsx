@@ -8,11 +8,13 @@ import { useAuth } from '@/auth/auth-context';
 import { AppText, Button, Card, confirmAction, Row, Screen, Section } from '@/components/kit';
 import { useIsOnline, usePendingChangeCount } from '@/components/offline-banner';
 import { Fonts, Spacing } from '@/constants/theme';
+import { AppLockSetting } from '@/features/settings/app-lock-setting';
 import { usePowerMode } from '@/hooks/use-power-mode';
 import { useTheme } from '@/hooks/use-theme';
 import { track } from '@/monitoring/analytics';
 import { isSentryEnabled, triggerTestError } from '@/monitoring/sentry';
 import { registerForPushAsync, type PushRegistration } from '@/notifications';
+import { registerTokenWithServer } from '@/notifications/server-registration';
 
 export default function ProfileScreen() {
   const theme = useTheme();
@@ -51,16 +53,23 @@ export default function ProfileScreen() {
       <Section title="Notifications">
         <Card>
           <AppText muted>
-            Register this device for push. The token shown is what a backend would store to send
-            appointment reminders.
+            Get a notification when an appointment is booked or moved, even when the app is
+            closed.
           </AppText>
           <Button
-            title="Register for push"
+            title="Turn on notifications"
             variant="secondary"
             loading={registering}
             onPress={async () => {
               setRegistering(true);
-              const result = await registerForPushAsync();
+              let result = await registerForPushAsync();
+              if (result.ok) {
+                try {
+                  await registerTokenWithServer(result.token);
+                } catch {
+                  result = { ok: false, reason: 'This device couldn’t be registered with PawPortal. Try again.' };
+                }
+              }
               track('push_registered', { ok: result.ok });
               setPush(result);
               setRegistering(false);
@@ -72,10 +81,14 @@ export default function ProfileScreen() {
               selectable
               accessibilityRole={push.ok ? undefined : 'alert'}
               color={push.ok ? theme.text : theme.danger}>
-              {push.ok ? push.token : push.reason}
+              {push.ok ? 'Notifications are on for this device.' : push.reason}
             </AppText>
           ) : null}
         </Card>
+      </Section>
+
+      <Section title="Privacy">
+        <AppLockSetting />
       </Section>
 
       <Section title="Offline demo">

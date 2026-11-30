@@ -104,11 +104,28 @@ input BookAppointmentInput {
   notes: String
 }
 
+type PageInfo {
+  hasNextPage: Boolean!
+  "Pass as `after` to get the next page. Null when there are no more."
+  endCursor: String
+}
+
+type AppointmentPage {
+  nodes: [Appointment!]!
+  pageInfo: PageInfo!
+}
+
 type Query {
   me: Owner!
   pets: [Pet!]!
   pet(id: ID!): Pet
+  "Upcoming bookings only (booked and in the future), soonest first."
   appointments: [Appointment!]!
+  """
+  Past and cancelled appointments, newest first, one page at a time.
+  Cursor-based: a booking made between two page loads can't shift or repeat rows.
+  """
+  appointmentHistory(first: Int!, after: String): AppointmentPage!
   appointment(id: ID!): Appointment
   clinics: [Clinic!]!
 }
@@ -119,4 +136,8 @@ type Mutation {
   rescheduleAppointment(input: RescheduleAppointmentInput!): Appointment!
   addPet(input: AddPetInput!): Pet!
   setPetPhoto(input: SetPetPhotoInput!): Pet!
+  "Store this device's Expo push token so the server can notify it."
+  registerPushToken(token: String!): Boolean!
+  "Stop notifying this device (called on sign-out)."
+  unregisterPushToken(token: String!): Boolean!
 }

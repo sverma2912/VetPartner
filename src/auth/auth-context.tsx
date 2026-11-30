@@ -20,7 +20,9 @@ import { configureApiAuth } from '@/api/client';
 import { CACHE_STORAGE_KEY, queryClient } from '@/api/query-client';
 import { identify, track } from '@/monitoring/analytics';
 import { setMonitoringUser } from '@/monitoring/sentry';
+import { unregisterTokenFromServer } from '@/notifications/server-registration';
 
+import { clearAppLockSetting } from './app-lock';
 import { needsRefresh, refreshSession } from './oidc';
 import { setSignedInForLinks } from './pending-link';
 import { loadSession, saveSession, type Session } from './storage';
@@ -59,14 +61,26 @@ export function AuthProvider({ children }: PropsWithChildren) {
     setState(session ? { status: 'signedIn', session } : { status: 'signedOut', session: null });
   }, []);
 
+  // A sign-out triggered by a 401 would make the unregister call below fail with
+  // 401 too, which calls signOut again. This flag breaks that loop.
+  const signingOut = useRef(false);
+
   const signOut = useCallback(async () => {
-    track('sign_out', {});
-    identify(null);
-    setMonitoringUser(null);
-    await apply(null);
-    // Never leave one user's data behind for the next one.
-    queryClient.clear();
-    await AsyncStorage.removeItem(CACHE_STORAGE_KEY);
+    if (signingOut.current) return;
+    signingOut.current = true;
+    try {
+      track('sign_out', {});
+      // Needs the session's token, so it runs before the session is cleared.
+      await unregisterTokenFromServer();
+      identify(null);
+      setMonitoringUser(null);
+      await apply(null);
+      // Never leave one user's data or settings behind for the next one.
+      queryClient.clear();
+      await Promise.all([AsyncStorage.removeItem(CACHE_STORAGE_KEY), clearAppLockSetting()]);
+    } finally {
+      signingOut.current = false;
+    }
   }, [apply]);
 
   // Restore the saved session on launch.
