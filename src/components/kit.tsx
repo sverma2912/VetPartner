@@ -132,6 +132,8 @@ export function Button({
     <Pressable
       testID={testID}
       accessibilityRole="button"
+      // Named explicitly: some platforms don't build a name from nested Text.
+      accessibilityLabel={title}
       accessibilityState={{ disabled: Boolean(inactive), busy: Boolean(loading) }}
       disabled={inactive}
       onPress={onPress}

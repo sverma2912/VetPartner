@@ -84,6 +84,7 @@ describe('add pet', () => {
       breed: 'Ragdoll',
       birthDate: '2022-05-01',
       weightKg: 4.25,
+      photoUrl: null,
     };
     let release = () => {};
     const held = new Promise<void>((resolve) => {
@@ -105,7 +106,7 @@ describe('add pet', () => {
       wrapper: wrapperFor(client),
     });
     await waitFor(() => expect(view.result.current.pets.isSuccess).toBe(true));
-    const { id: _id, ...input } = saved;
+    const { id: _id, photoUrl: _photoUrl, ...input } = saved;
 
     await act(async () => view.result.current.add.mutate(input));
 

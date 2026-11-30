@@ -3,7 +3,12 @@
  */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import type { AddPetInput, BookAppointmentInput, RescheduleAppointmentInput } from '@/gql/graphql';
+import type {
+  AddPetInput,
+  BookAppointmentInput,
+  RescheduleAppointmentInput,
+  SetPetPhotoInput,
+} from '@/gql/graphql';
 
 import { gqlRequest } from './client';
 import {
@@ -13,6 +18,7 @@ import {
   MeQuery,
   PetQuery,
   PetsQuery,
+  SetPetPhotoMutation,
 } from './documents';
 import { mutationKeys, queryKeys } from './keys';
 import type { Appointment, PetSummary } from './mutations';
@@ -96,5 +102,29 @@ export function useRescheduleAppointment() {
 export function useAddPet() {
   return useMutation<PetSummary, Error, AddPetInput>({
     mutationKey: mutationKeys.addPet,
+  });
+}
+
+/**
+ * Uploading a photo is online-only on purpose. A queued offline mutation is saved
+ * to AsyncStorage with its variables, and a photo's base64 is far too big to keep
+ * there. networkMode 'always' means it never pauses: offline, it fails at once and
+ * the screen says why.
+ */
+export function useSetPetPhoto() {
+  const client = useQueryClient();
+  return useMutation({
+    networkMode: 'always',
+    mutationFn: async (input: SetPetPhotoInput) =>
+      (await gqlRequest(SetPetPhotoMutation, { input })).setPetPhoto,
+    onSuccess: ({ id, photoUrl }) => {
+      // Show the new photo everywhere at once, without waiting for refetches.
+      client.setQueryData<PetSummary[]>(queryKeys.pets.list(), (old) =>
+        old?.map((p) => (p.id === id ? { ...p, photoUrl } : p)),
+      );
+      client.setQueryData<{ photoUrl: string | null } | null>(queryKeys.pets.detail(id), (old) =>
+        old ? { ...old, photoUrl } : old,
+      );
+    },
   });
 }

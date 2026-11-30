@@ -114,6 +114,9 @@ Data flow: screen → hook in `api/hooks.ts` → typed document from `gql/` →
 - [x] Add a pet (React Hook Form + Zod with text inputs, optimistic create)
 - [x] Reschedule an appointment (optimistic move with rollback; server can refuse a taken slot)
 - [x] Vaccination records on the pet screen, with overdue / due-soon badges and a booking shortcut
+- [x] Screen error boundaries with retry, reported to Sentry
+- [x] Pet photos: library or camera, permission handling, resize before upload, cached display
+- [x] Accessibility pass: contrast, names for buttons and tabs, hidden decorative emoji; dark mode checked
 
 ## 8. What "done" looks like
 

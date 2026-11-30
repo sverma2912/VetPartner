@@ -18,7 +18,14 @@ export function AppointmentCard({ appointment }: { appointment: Appointment }) {
   const pending = isPendingSync(appointment);
   return (
     <Card
-      accessibilityLabel={`${appointment.pet.name}, ${reasonLabel(appointment.reason)}, ${formatDateTime(appointment.startsAt)}`}
+      // One sentence a screen reader can read in a single swipe, status included.
+      accessibilityLabel={[
+        appointment.pet.name,
+        reasonLabel(appointment.reason),
+        formatDateTime(appointment.startsAt),
+        appointment.clinic.name,
+        pending ? 'waiting to sync' : statusLabel(appointment.status),
+      ].join(', ')}
       onPress={
         pending
           ? undefined

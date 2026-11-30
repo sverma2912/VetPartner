@@ -46,6 +46,9 @@ function RootLayout() {
 
 export default withSentry(RootLayout);
 
+// Last line of defence for anything outside the signed-in screens (sign-in, providers).
+export { ScreenErrorBoundary as ErrorBoundary } from '@/components/error-boundary';
+
 function RootNavigator() {
   const { status } = useAuth();
   const loading = status === 'loading';

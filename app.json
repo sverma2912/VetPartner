@@ -44,7 +44,15 @@
         }
       ],
       "./plugins/with-phone-call-queries",
-      "@sentry/react-native"
+      "@sentry/react-native",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "PawPortal uses your photos so you can add a picture of your pet.",
+          "cameraPermission": "PawPortal uses the camera so you can take a picture of your pet.",
+          "microphonePermission": false
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

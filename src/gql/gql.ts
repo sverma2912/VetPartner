@@ -16,9 +16,11 @@ import { TypedDocumentNode as DocumentNode } from '@graphql-typed-document-node/
 type Documents = {
     "\n  fragment AppointmentFields on Appointment {\n    id\n    startsAt\n    reason\n    notes\n    status\n    pet {\n      id\n      name\n      species\n    }\n    clinic {\n      id\n      name\n      suburb\n      phone\n    }\n  }\n": typeof types.AppointmentFieldsFragmentDoc,
     "\n  query Me {\n    me {\n      id\n      name\n      email\n    }\n  }\n": typeof types.MeDocument,
-    "\n  query Pets {\n    pets {\n      id\n      name\n      species\n      breed\n      birthDate\n      weightKg\n    }\n  }\n": typeof types.PetsDocument,
-    "\n  query Pet($id: ID!) {\n    pet(id: $id) {\n      id\n      name\n      species\n      breed\n      birthDate\n      weightKg\n      appointments {\n        ...AppointmentFields\n      }\n      vaccinations {\n        id\n        name\n        givenOn\n        dueOn\n      }\n    }\n  }\n": typeof types.PetDocument,
-    "\n  mutation AddPet($input: AddPetInput!) {\n    addPet(input: $input) {\n      id\n      name\n      species\n      breed\n      birthDate\n      weightKg\n    }\n  }\n": typeof types.AddPetDocument,
+    "\n  fragment PetFields on Pet {\n    id\n    name\n    species\n    breed\n    birthDate\n    weightKg\n    photoUrl\n  }\n": typeof types.PetFieldsFragmentDoc,
+    "\n  query Pets {\n    pets {\n      ...PetFields\n    }\n  }\n": typeof types.PetsDocument,
+    "\n  query Pet($id: ID!) {\n    pet(id: $id) {\n      ...PetFields\n      appointments {\n        ...AppointmentFields\n      }\n      vaccinations {\n        id\n        name\n        givenOn\n        dueOn\n      }\n    }\n  }\n": typeof types.PetDocument,
+    "\n  mutation AddPet($input: AddPetInput!) {\n    addPet(input: $input) {\n      ...PetFields\n    }\n  }\n": typeof types.AddPetDocument,
+    "\n  mutation SetPetPhoto($input: SetPetPhotoInput!) {\n    setPetPhoto(input: $input) {\n      id\n      photoUrl\n    }\n  }\n": typeof types.SetPetPhotoDocument,
     "\n  mutation RescheduleAppointment($input: RescheduleAppointmentInput!) {\n    rescheduleAppointment(input: $input) {\n      ...AppointmentFields\n    }\n  }\n": typeof types.RescheduleAppointmentDocument,
     "\n  query Appointments {\n    appointments {\n      ...AppointmentFields\n    }\n  }\n": typeof types.AppointmentsDocument,
     "\n  query Appointment($id: ID!) {\n    appointment(id: $id) {\n      ...AppointmentFields\n    }\n  }\n": typeof types.AppointmentDocument,
@@ -29,9 +31,11 @@ type Documents = {
 const documents: Documents = {
     "\n  fragment AppointmentFields on Appointment {\n    id\n    startsAt\n    reason\n    notes\n    status\n    pet {\n      id\n      name\n      species\n    }\n    clinic {\n      id\n      name\n      suburb\n      phone\n    }\n  }\n": types.AppointmentFieldsFragmentDoc,
     "\n  query Me {\n    me {\n      id\n      name\n      email\n    }\n  }\n": types.MeDocument,
-    "\n  query Pets {\n    pets {\n      id\n      name\n      species\n      breed\n      birthDate\n      weightKg\n    }\n  }\n": types.PetsDocument,
-    "\n  query Pet($id: ID!) {\n    pet(id: $id) {\n      id\n      name\n      species\n      breed\n      birthDate\n      weightKg\n      appointments {\n        ...AppointmentFields\n      }\n      vaccinations {\n        id\n        name\n        givenOn\n        dueOn\n      }\n    }\n  }\n": types.PetDocument,
-    "\n  mutation AddPet($input: AddPetInput!) {\n    addPet(input: $input) {\n      id\n      name\n      species\n      breed\n      birthDate\n      weightKg\n    }\n  }\n": types.AddPetDocument,
+    "\n  fragment PetFields on Pet {\n    id\n    name\n    species\n    breed\n    birthDate\n    weightKg\n    photoUrl\n  }\n": types.PetFieldsFragmentDoc,
+    "\n  query Pets {\n    pets {\n      ...PetFields\n    }\n  }\n": types.PetsDocument,
+    "\n  query Pet($id: ID!) {\n    pet(id: $id) {\n      ...PetFields\n      appointments {\n        ...AppointmentFields\n      }\n      vaccinations {\n        id\n        name\n        givenOn\n        dueOn\n      }\n    }\n  }\n": types.PetDocument,
+    "\n  mutation AddPet($input: AddPetInput!) {\n    addPet(input: $input) {\n      ...PetFields\n    }\n  }\n": types.AddPetDocument,
+    "\n  mutation SetPetPhoto($input: SetPetPhotoInput!) {\n    setPetPhoto(input: $input) {\n      id\n      photoUrl\n    }\n  }\n": types.SetPetPhotoDocument,
     "\n  mutation RescheduleAppointment($input: RescheduleAppointmentInput!) {\n    rescheduleAppointment(input: $input) {\n      ...AppointmentFields\n    }\n  }\n": types.RescheduleAppointmentDocument,
     "\n  query Appointments {\n    appointments {\n      ...AppointmentFields\n    }\n  }\n": types.AppointmentsDocument,
     "\n  query Appointment($id: ID!) {\n    appointment(id: $id) {\n      ...AppointmentFields\n    }\n  }\n": types.AppointmentDocument,
@@ -65,15 +69,23 @@ export function graphql(source: "\n  query Me {\n    me {\n      id\n      name\
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  query Pets {\n    pets {\n      id\n      name\n      species\n      breed\n      birthDate\n      weightKg\n    }\n  }\n"): (typeof documents)["\n  query Pets {\n    pets {\n      id\n      name\n      species\n      breed\n      birthDate\n      weightKg\n    }\n  }\n"];
+export function graphql(source: "\n  fragment PetFields on Pet {\n    id\n    name\n    species\n    breed\n    birthDate\n    weightKg\n    photoUrl\n  }\n"): (typeof documents)["\n  fragment PetFields on Pet {\n    id\n    name\n    species\n    breed\n    birthDate\n    weightKg\n    photoUrl\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  query Pet($id: ID!) {\n    pet(id: $id) {\n      id\n      name\n      species\n      breed\n      birthDate\n      weightKg\n      appointments {\n        ...AppointmentFields\n      }\n      vaccinations {\n        id\n        name\n        givenOn\n        dueOn\n      }\n    }\n  }\n"): (typeof documents)["\n  query Pet($id: ID!) {\n    pet(id: $id) {\n      id\n      name\n      species\n      breed\n      birthDate\n      weightKg\n      appointments {\n        ...AppointmentFields\n      }\n      vaccinations {\n        id\n        name\n        givenOn\n        dueOn\n      }\n    }\n  }\n"];
+export function graphql(source: "\n  query Pets {\n    pets {\n      ...PetFields\n    }\n  }\n"): (typeof documents)["\n  query Pets {\n    pets {\n      ...PetFields\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  mutation AddPet($input: AddPetInput!) {\n    addPet(input: $input) {\n      id\n      name\n      species\n      breed\n      birthDate\n      weightKg\n    }\n  }\n"): (typeof documents)["\n  mutation AddPet($input: AddPetInput!) {\n    addPet(input: $input) {\n      id\n      name\n      species\n      breed\n      birthDate\n      weightKg\n    }\n  }\n"];
+export function graphql(source: "\n  query Pet($id: ID!) {\n    pet(id: $id) {\n      ...PetFields\n      appointments {\n        ...AppointmentFields\n      }\n      vaccinations {\n        id\n        name\n        givenOn\n        dueOn\n      }\n    }\n  }\n"): (typeof documents)["\n  query Pet($id: ID!) {\n    pet(id: $id) {\n      ...PetFields\n      appointments {\n        ...AppointmentFields\n      }\n      vaccinations {\n        id\n        name\n        givenOn\n        dueOn\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation AddPet($input: AddPetInput!) {\n    addPet(input: $input) {\n      ...PetFields\n    }\n  }\n"): (typeof documents)["\n  mutation AddPet($input: AddPetInput!) {\n    addPet(input: $input) {\n      ...PetFields\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation SetPetPhoto($input: SetPetPhotoInput!) {\n    setPetPhoto(input: $input) {\n      id\n      photoUrl\n    }\n  }\n"): (typeof documents)["\n  mutation SetPetPhoto($input: SetPetPhotoInput!) {\n    setPetPhoto(input: $input) {\n      id\n      photoUrl\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

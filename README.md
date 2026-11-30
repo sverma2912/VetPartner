@@ -62,6 +62,10 @@ Push notifications, SecureStore and native deep links need a development build
    back, and the reason is shown.
 8. **Add a pet:** use the **Add a pet** card on Home. Submit it empty to see the field
    errors.
+9. **Pet photo:** open a pet and choose **Choose photo**. The photo is resized to 800px
+   before upload and cached after the first download.
+10. **Screen crash:** Profile → Diagnostics → **Simulate a screen crash**. The tab bar
+    stays usable; **Try again** brings the screen back.
 
 ## Where to look, concept by concept
 
@@ -83,6 +87,11 @@ A suggested reading order:
 | Static vs dynamic routes (`pet/new` beside `pet/[id]`) | `src/app/(app)/pet/` |
 | Closing a screen opened from a deep link | `src/lib/navigation.ts` |
 | Date logic that ignores the time of day | `vaccinationStatus` in `src/lib/format.ts` |
+| Screen error boundaries (navigation stays usable) | `src/components/error-boundary.tsx`, `unstable_settings` in `src/app/(app)/_layout.tsx` |
+| Photos: permissions, picking, resizing, upload | `src/features/pets/photo.ts`, `photo-picker.tsx`; plugin options in `app.json` |
+| Image caching | `src/components/pet-avatar.tsx` (expo-image, versioned URLs) |
+| Shared GraphQL fragment | `PetFields` in `src/api/documents.ts` |
+| Accessibility: names, roles, hidden decoration, contrast | `Button` in `src/components/kit.tsx`, tab options, `appointment-card.tsx`, `inputBorder` in `src/constants/theme.ts` |
 | OAuth 2.0 + PKCE, token storage, refresh | `src/auth/oidc.ts`, `src/auth/auth-context.tsx`, `src/auth/storage.ts` |
 | Deep links (and links before sign-in) | `src/app/+native-intent.tsx`, `src/auth/pending-link.ts` |
 | Push and local notifications | `src/notifications/index.ts` |
@@ -179,6 +188,20 @@ present, and the app treats power saving as off.
 - **Network:** queries stay fresh for 30 seconds, clinics for an hour, and the
   appointment detail opens instantly from the list's cached data. In power-saving
   mode the app also stops refetching when it comes back to the foreground.
+
+## Accessibility
+
+Checked against WCAG 2.1 AA:
+
+- **Contrast:** every text colour pair passes 4.5:1 in both themes. Form-field
+  outlines use `inputBorder`, which passes 3:1 against the page and the field.
+- **Screen readers:** every button and tab has a name, cards read as one sentence
+  (pet, reason, time, clinic, status), decorative emoji are hidden, headings use the
+  header role, and errors and the offline banner are announced as alerts.
+- **Touch targets:** buttons are at least 48pt tall and chips at least 44pt.
+
+Not yet checked: VoiceOver and TalkBack on real devices, and the largest system
+text sizes.
 
 ## Continuous integration
 

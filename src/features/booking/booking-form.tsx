@@ -101,7 +101,7 @@ export function BookingForm({ pets, clinics, defaultPetId, defaultReason, onSubm
                 {
                   color: theme.text,
                   backgroundColor: theme.backgroundElement,
-                  borderColor: errors.notes ? theme.danger : theme.border,
+                  borderColor: errors.notes ? theme.danger : theme.inputBorder,
                 },
               ]}
             />

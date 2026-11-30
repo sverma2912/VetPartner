@@ -3,10 +3,23 @@ import { Text } from 'react-native';
 
 import { useTheme } from '@/hooks/use-theme';
 
+/** Emoji icons are decoration: hidden from screen readers, which read the tab's label instead. */
 function tabIcon(emoji: string) {
   return function TabIcon({ focused }: { focused: boolean }) {
-    return <Text style={{ fontSize: 20, opacity: focused ? 1 : 0.55 }}>{emoji}</Text>;
+    return (
+      <Text
+        aria-hidden
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        style={{ fontSize: 20, opacity: focused ? 1 : 0.55 }}>
+        {emoji}
+      </Text>
+    );
   };
+}
+
+function tab(title: string, emoji: string) {
+  return { title, tabBarIcon: tabIcon(emoji), tabBarAccessibilityLabel: title };
 }
 
 export default function TabsLayout() {
@@ -22,9 +35,9 @@ export default function TabsLayout() {
         headerShadowVisible: false,
         sceneStyle: { backgroundColor: theme.background },
       }}>
-      <Tabs.Screen name="index" options={{ title: 'Home', tabBarIcon: tabIcon('🏠') }} />
-      <Tabs.Screen name="appointments" options={{ title: 'Appointments', tabBarIcon: tabIcon('📅') }} />
-      <Tabs.Screen name="profile" options={{ title: 'Profile', tabBarIcon: tabIcon('👤') }} />
+      <Tabs.Screen name="index" options={tab('Home', '🏠')} />
+      <Tabs.Screen name="appointments" options={tab('Appointments', '📅')} />
+      <Tabs.Screen name="profile" options={tab('Profile', '👤')} />
     </Tabs>
   );
 }

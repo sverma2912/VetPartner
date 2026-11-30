@@ -92,7 +92,7 @@ export function registerMutationDefaults(client: QueryClient) {
         const previousPets = client.getQueryData<PetSummary[]>(petsKey);
         client.setQueryData<PetSummary[]>(petsKey, (old) => [
           ...(old ?? []),
-          { ...input, id: `${TEMP_ID_PREFIX}${Date.now()}` },
+          { ...input, id: `${TEMP_ID_PREFIX}${Date.now()}`, photoUrl: null },
         ]);
         return { previousPets };
       },

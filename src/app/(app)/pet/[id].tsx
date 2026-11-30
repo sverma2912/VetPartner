@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { usePet } from '@/api/hooks';
 import { AppointmentCard } from '@/components/appointment-card';
+import { PetAvatar } from '@/components/pet-avatar';
 import {
   AppText,
   Badge,
@@ -16,7 +17,8 @@ import {
 } from '@/components/kit';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { formatAge, formatDate, speciesEmoji, vaccinationStatus } from '@/lib/format';
+import { PetPhotoPicker } from '@/features/pets/photo-picker';
+import { formatAge, formatDate, vaccinationStatus } from '@/lib/format';
 
 export default function PetScreen() {
   // The [id] in the file name becomes a route param. A deep link to
@@ -45,7 +47,7 @@ export default function PetScreen() {
     <Screen refreshing={isRefetching} onRefresh={() => void refetch()}>
       <Stack.Screen options={{ title: pet.name }} />
       <Row style={styles.header}>
-        <AppText style={styles.emoji}>{speciesEmoji(pet.species)}</AppText>
+        <PetAvatar name={pet.name} species={pet.species} photoUrl={pet.photoUrl} size={88} />
         <View style={styles.flex}>
           <AppText variant="title" accessibilityRole="header">
             {pet.name}
@@ -53,6 +55,7 @@ export default function PetScreen() {
           <AppText muted>{pet.breed}</AppText>
         </View>
       </Row>
+      <PetPhotoPicker petId={pet.id} petName={pet.name} />
 
       <Card>
         <Fact label="Age" value={formatAge(pet.birthDate)} />
@@ -138,7 +141,6 @@ function Fact({ label, value }: { label: string; value: string }) {
 
 const styles = StyleSheet.create({
   header: { gap: Spacing.three },
-  emoji: { fontSize: 52, lineHeight: 64 },
   flex: { flex: 1 },
   fact: { justifyContent: 'space-between' },
   vaccine: { gap: Spacing.half, paddingVertical: Spacing.two },

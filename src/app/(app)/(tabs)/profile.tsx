@@ -23,6 +23,11 @@ export default function ProfileScreen() {
   const power = usePowerMode();
   const [push, setPush] = useState<PushRegistration | null>(null);
   const [registering, setRegistering] = useState(false);
+  const [crash, setCrash] = useState(false);
+
+  // Throwing during render is what an error boundary catches. "Try again"
+  // remounts the screen, which resets this state, so the screen recovers.
+  if (crash) throw new Error('Simulated crash from Profile → Diagnostics');
 
   // Example links to try from a terminal, QR code or message (see docs/deep-links.md).
   const exampleLinks = [
@@ -132,6 +137,12 @@ export default function ProfileScreen() {
           {isSentryEnabled ? (
             <Button title="Send a test error" variant="secondary" onPress={triggerTestError} />
           ) : null}
+          <Button
+            testID="simulate-crash"
+            title="Simulate a screen crash"
+            variant="secondary"
+            onPress={() => setCrash(true)}
+          />
         </Card>
       </Section>
 

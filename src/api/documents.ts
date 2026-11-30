@@ -37,15 +37,23 @@ export const MeQuery = graphql(`
   }
 `);
 
+/** The pet fields every screen needs. One fragment keeps the three queries in step. */
+export const PetFields = graphql(`
+  fragment PetFields on Pet {
+    id
+    name
+    species
+    breed
+    birthDate
+    weightKg
+    photoUrl
+  }
+`);
+
 export const PetsQuery = graphql(`
   query Pets {
     pets {
-      id
-      name
-      species
-      breed
-      birthDate
-      weightKg
+      ...PetFields
     }
   }
 `);
@@ -53,12 +61,7 @@ export const PetsQuery = graphql(`
 export const PetQuery = graphql(`
   query Pet($id: ID!) {
     pet(id: $id) {
-      id
-      name
-      species
-      breed
-      birthDate
-      weightKg
+      ...PetFields
       appointments {
         ...AppointmentFields
       }
@@ -75,12 +78,16 @@ export const PetQuery = graphql(`
 export const AddPetMutation = graphql(`
   mutation AddPet($input: AddPetInput!) {
     addPet(input: $input) {
+      ...PetFields
+    }
+  }
+`);
+
+export const SetPetPhotoMutation = graphql(`
+  mutation SetPetPhoto($input: SetPetPhotoInput!) {
+    setPetPhoto(input: $input) {
       id
-      name
-      species
-      breed
-      birthDate
-      weightKg
+      photoUrl
     }
   }
 `);

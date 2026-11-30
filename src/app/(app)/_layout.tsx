@@ -9,9 +9,16 @@ import { useMe } from '@/api/hooks';
 import { consumePendingLink } from '@/auth/pending-link';
 import { identify, track } from '@/monitoring/analytics';
 import { setMonitoringUser } from '@/monitoring/sentry';
+import { ScreenErrorBoundary } from '@/components/error-boundary';
 import { OfflineBanner } from '@/components/offline-banner';
 import { useTheme } from '@/hooks/use-theme';
 import { useNotificationLinks } from '@/notifications';
+
+// Every screen in the signed-in area gets this boundary; navigation chrome stays mounted.
+// (unstable_: the API name may change in a future Expo Router release.)
+export const unstable_settings = {
+  screenErrorBoundary: ScreenErrorBoundary,
+};
 
 export default function AppLayout() {
   const theme = useTheme();

@@ -32,7 +32,7 @@ export function TextField({
           {
             color: theme.text,
             backgroundColor: theme.backgroundElement,
-            borderColor: error ? theme.danger : theme.border,
+            borderColor: error ? theme.danger : theme.inputBorder,
           },
           style,
         ]}

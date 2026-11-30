@@ -84,6 +84,11 @@ const vaccinations: VaccinationRow[] = [
   { id: 'vax-4', petId: 'pet-3', name: 'RHDV2', givenOn: dateInDays(-60), dueOn: dateInDays(305) },
 ];
 
+/** Uploaded pet photos, in memory like everything else here. */
+const photos = new Map<string, { bytes: Buffer; mimeType: string; version: number }>();
+const MAX_PHOTO_BYTES = 2 * 1024 * 1024;
+const ALLOWED_PHOTO_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
+
 function notFound(what: string): never {
   throw new GraphQLError(`${what} not found`, { extensions: { code: 'NOT_FOUND' } });
 }
@@ -161,8 +166,28 @@ const schema = createSchema({
         pets.push(pet);
         return pet;
       },
+      setPetPhoto: (
+        _: unknown,
+        { input }: { input: { petId: string; imageBase64: string; mimeType: string } },
+      ) => {
+        const pet = pets.find((p) => p.id === input.petId) ?? notFound('Pet');
+        if (!ALLOWED_PHOTO_TYPES.has(input.mimeType)) badInput('Use a JPEG, PNG or WebP image');
+        const bytes = Buffer.from(input.imageBase64, 'base64');
+        if (bytes.length === 0) badInput('The image is empty');
+        if (bytes.length > MAX_PHOTO_BYTES) badInput('The image is too large. Try a smaller one.');
+        const previous = photos.get(pet.id);
+        photos.set(pet.id, { bytes, mimeType: input.mimeType, version: (previous?.version ?? 0) + 1 });
+        return pet;
+      },
     },
     Pet: {
+      // The origin comes from the request, so the URL works however the app reached
+      // the API (localhost, 10.0.2.2 on an Android emulator, a LAN IP on a phone).
+      // ?v= changes with every upload, so image caches fetch the new photo.
+      photoUrl: (pet: PetRow, _: unknown, context: { origin: string }) => {
+        const photo = photos.get(pet.id);
+        return photo ? `${context.origin}/photos/${pet.id}?v=${photo.version}` : null;
+      },
       appointments: (pet: PetRow) => appointments.filter((a) => a.petId === pet.id),
       vaccinations: (pet: PetRow) =>
         vaccinations
@@ -187,11 +212,33 @@ const yoga = createYoga({
         extensions: { code: 'UNAUTHENTICATED', http: { status: 401 } },
       });
     }
-    return {};
+    return { origin: new URL(request.url).origin };
   },
 });
 
 const port = Number(process.env.PORT ?? 4000);
-createServer(yoga).listen(port, () => {
+
+// Photos are plain HTTP GETs next to the GraphQL endpoint; everything else goes to Yoga.
+const server = createServer((req, res) => {
+  const match = req.method === 'GET' ? /^\/photos\/([\w-]+)/.exec(req.url ?? '') : null;
+  if (!match) {
+    void yoga(req, res);
+    return;
+  }
+  const photo = photos.get(match[1]);
+  if (!photo) {
+    res.writeHead(404).end();
+    return;
+  }
+  res.writeHead(200, {
+    'content-type': photo.mimeType,
+    'content-length': photo.bytes.length,
+    // Safe to cache for a long time: a new upload gets a new ?v= URL.
+    'cache-control': 'public, max-age=31536000, immutable',
+  });
+  res.end(photo.bytes);
+});
+
+server.listen(port, () => {
   console.log(`PawPortal mock API ready at http://localhost:${port}/graphql`);
 });

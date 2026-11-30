@@ -4,6 +4,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { useAppointments, useMe, usePets } from '@/api/hooks';
 import { isPendingSync } from '@/api/mutations';
 import { AppointmentCard } from '@/components/appointment-card';
+import { PetAvatar } from '@/components/pet-avatar';
 import {
   AppText,
   Badge,
@@ -15,7 +16,7 @@ import {
   Section,
 } from '@/components/kit';
 import { Spacing } from '@/constants/theme';
-import { formatAge, isUpcoming, speciesEmoji } from '@/lib/format';
+import { formatAge, isUpcoming } from '@/lib/format';
 
 export default function HomeScreen() {
   const me = useMe();
@@ -90,7 +91,7 @@ export default function HomeScreen() {
                     ? undefined
                     : () => router.push({ pathname: '/pet/[id]', params: { id: pet.id } })
                 }>
-                <AppText style={styles.emoji}>{speciesEmoji(pet.species)}</AppText>
+                <PetAvatar name={pet.name} species={pet.species} photoUrl={pet.photoUrl} size={48} />
                 <View>
                   <AppText variant="heading">{pet.name}</AppText>
                   <AppText variant="caption" muted numberOfLines={1}>

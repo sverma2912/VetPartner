@@ -47,6 +47,19 @@ type Pet {
   weightKg: Float!
   appointments: [Appointment!]!
   vaccinations: [Vaccination!]!
+  "Absolute URL of the pet's photo, or null. Changes whenever the photo changes."
+  photoUrl: String
+}
+
+"""
+Demo upload: the image travels inside the mutation as base64.
+Fine for small, resized images. A production API would instead hand out a
+pre-signed upload URL (S3, Azure Blob) and the app would PUT the file there.
+"""
+input SetPetPhotoInput {
+  petId: ID!
+  imageBase64: String!
+  mimeType: String!
 }
 
 type Vaccination {
@@ -105,4 +118,5 @@ type Mutation {
   cancelAppointment(id: ID!): Appointment!
   rescheduleAppointment(input: RescheduleAppointmentInput!): Appointment!
   addPet(input: AddPetInput!): Pet!
+  setPetPhoto(input: SetPetPhotoInput!): Pet!
 }

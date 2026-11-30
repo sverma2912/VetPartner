@@ -21,6 +21,8 @@ export const Colors = {
     dangerSoft: '#FDE7E4',
     warningSoft: '#FDF1D3',
     border: '#DDDEE3',
+    // Form-field outlines need 3:1 against both the page and the field (WCAG 1.4.11).
+    inputBorder: '#80838D',
   },
   dark: {
     text: '#ffffff',
@@ -35,6 +37,7 @@ export const Colors = {
     dangerSoft: '#3D1512',
     warningSoft: '#3B2F0B',
     border: '#34373C',
+    inputBorder: '#6F737A',
   },
 } as const;
 
