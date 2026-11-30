@@ -1,4 +1,4 @@
-import { groupAppointments } from '@/app/(app)/(tabs)/appointments';
+import { groupAppointments, toAppointmentRows } from '@/lib/appointment-rows';
 import {
   consumePendingLink,
   rememberIncomingLink,
@@ -55,5 +55,13 @@ describe('groupAppointments', () => {
     const result = groupAppointments([upcoming, cancelled, past], now);
     expect(result.upcoming.map((a) => a.id)).toEqual(['a']);
     expect(result.past.map((a) => a.id)).toEqual(['c', 'b']);
+  });
+});
+
+describe('toAppointmentRows', () => {
+  it('flattens sections into typed rows for FlashList, skipping empty sections', () => {
+    const rows = toAppointmentRows([makeAppointment({ id: 'a' })]);
+    expect(rows.map((r) => r.type)).toEqual(['header', 'appointment']);
+    expect(rows[0]).toMatchObject({ title: 'Upcoming' });
   });
 });

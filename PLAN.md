@@ -104,6 +104,9 @@ Data flow: screen → hook in `api/hooks.ts` → typed document from `gql/` →
 - [x] Sentry crash reporting (`src/monitoring/sentry.ts`), off until a DSN is set
 - [x] Maestro end-to-end flows (`.maestro/`): book and cancel, deep link, offline, sign-out
 - [x] Analytics through a typed `track()` wrapper (`src/monitoring/analytics.ts`), ready for Segment or RudderStack
+- [x] Native module in Swift and Kotlin (`modules/power-mode/`), used to cut refetching in power-saving mode
+- [x] FlashList for the appointments list
+- [x] GitHub Actions CI: codegen check, type-check, lint, tests, expo-doctor
 - [ ] Braze or Airship in place of plain expo-notifications
 
 ## 7. What "done" looks like

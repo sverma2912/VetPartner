@@ -1,22 +1,46 @@
+/**
+ * Appointments list, rendered with FlashList.
+ *
+ * FlashList recycles row views as you scroll instead of creating new ones, so a
+ * clinic customer with years of history scrolls as smoothly as one with three
+ * visits. Rows are typed (header / appointment) so views are only reused for
+ * rows of the same kind.
+ *
+ * Row components are not wrapped in React.memo: the React Compiler (enabled in
+ * app.json) memoises them automatically.
+ */
+import { FlashList } from '@shopify/flash-list';
 import { router } from 'expo-router';
-import { RefreshControl, SectionList, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
-import { useAppointments, type Appointment } from '@/api/hooks';
+import { useAppointments } from '@/api/hooks';
 import { AppointmentCard } from '@/components/appointment-card';
 import { AppText, Button, LoadingView, MessageView } from '@/components/kit';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { isUpcoming } from '@/lib/format';
+import { toAppointmentRows, type AppointmentRow } from '@/lib/appointment-rows';
 
-/** Upcoming = booked and still in the future. Everything else is history. */
-export function groupAppointments(appointments: Appointment[], now: number = Date.now()) {
-  const upcoming: Appointment[] = [];
-  const past: Appointment[] = [];
-  for (const a of appointments) {
-    (isUpcoming(a, now) ? upcoming : past).push(a);
+function renderRow({ item }: { item: AppointmentRow }) {
+  if (item.type === 'header') {
+    return (
+      <AppText variant="heading" accessibilityRole="header" style={styles.header}>
+        {item.title}
+      </AppText>
+    );
   }
-  past.reverse(); // most recent first
-  return { upcoming, past };
+  return (
+    <View style={styles.item}>
+      <AppointmentCard appointment={item.appointment} />
+    </View>
+  );
+}
+
+function Footer() {
+  return (
+    <View style={styles.footer}>
+      <Button title="Book an appointment" onPress={() => router.push('/book')} />
+    </View>
+  );
 }
 
 export default function AppointmentsScreen() {
@@ -40,50 +64,29 @@ export default function AppointmentsScreen() {
     );
   }
 
-  const { upcoming, past } = groupAppointments(data);
-  const sections = [
-    { title: 'Upcoming', data: upcoming },
-    { title: 'Past and cancelled', data: past },
-  ].filter((s) => s.data.length > 0);
-
   return (
-    <SectionList
-      style={{ backgroundColor: theme.background }}
-      contentContainerStyle={styles.list}
-      sections={sections}
-      keyExtractor={(item) => item.id}
-      stickySectionHeadersEnabled={false}
-      refreshControl={
-        <RefreshControl refreshing={isRefetching} onRefresh={() => void refetch()} tintColor={theme.primary} />
-      }
-      renderSectionHeader={({ section }) => (
-        <AppText variant="heading" accessibilityRole="header" style={styles.header}>
-          {section.title}
-        </AppText>
-      )}
-      renderItem={({ item }) => (
-        <View style={styles.item}>
-          <AppointmentCard appointment={item} />
-        </View>
-      )}
-      ListEmptyComponent={<MessageView title="No appointments yet" />}
-      ListFooterComponent={
-        <View style={styles.footer}>
-          <Button title="Book an appointment" onPress={() => router.push('/book')} />
-        </View>
-      }
-    />
+    <View style={[styles.screen, { backgroundColor: theme.background }]}>
+      <View style={styles.column}>
+        <FlashList
+          data={toAppointmentRows(data)}
+          renderItem={renderRow}
+          keyExtractor={(row) => row.key}
+          getItemType={(row) => row.type}
+          contentContainerStyle={styles.content}
+          refreshing={isRefetching}
+          onRefresh={() => void refetch()}
+          ListEmptyComponent={<MessageView title="No appointments yet" />}
+          ListFooterComponent={Footer}
+        />
+      </View>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  list: {
-    flexGrow: 1,
-    width: '100%',
-    maxWidth: MaxContentWidth,
-    alignSelf: 'center',
-    padding: Spacing.three,
-  },
+  screen: { flex: 1 },
+  column: { flex: 1, width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center' },
+  content: { padding: Spacing.three },
   header: { marginTop: Spacing.three, marginBottom: Spacing.two },
   item: { marginBottom: Spacing.two },
   footer: { marginTop: Spacing.four },

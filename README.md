@@ -79,6 +79,10 @@ A suggested reading order:
 | Crash and error reporting (Sentry) | `src/monitoring/sentry.ts`, `metro.config.js`, `QueryCache` in `src/api/query-client.ts` |
 | Typed analytics events | `src/monitoring/analytics.ts`, `use-screen-tracking.ts` |
 | End-to-end tests (Maestro) | `.maestro/` |
+| Native module in Swift and Kotlin | `modules/power-mode/` (see its README) |
+| Saving battery: fewer refetches in power-saving mode | `applyPowerMode` in `src/api/query-client.ts` |
+| Long lists with view recycling | `src/app/(app)/(tabs)/appointments.tsx` (FlashList), `src/lib/appointment-rows.ts` |
+| CI on every pull request | `.github/workflows/ci.yml`, `.github/pull_request_template.md` |
 
 ## Sign-in with a real identity provider
 
@@ -143,6 +147,33 @@ development build on an emulator, then:
 ```powershell
 maestro test .maestro
 ```
+
+## Native module (Swift and Kotlin)
+
+`modules/power-mode/` is a small Expo module that reports iOS Low Power Mode or
+Android Battery Saver, and fires an event when it changes. The app uses it to make
+fewer network requests while the phone is saving battery. Expo links it into
+development and EAS builds automatically. In Expo Go and the web preview it isn't
+present, and the app treats power saving as off.
+
+## Performance
+
+- **Lists:** the appointments list uses FlashList, which reuses row views while
+  scrolling. Rows are typed (header or appointment) so views are only reused for
+  rows of the same kind.
+- **Re-renders:** the React Compiler is on (`app.json`), so components are memoised
+  automatically. There's no hand-written `React.memo` or `useCallback` to maintain.
+- **Network:** queries stay fresh for 30 seconds, clinics for an hour, and the
+  appointment detail opens instantly from the list's cached data. In power-saving
+  mode the app also stops refetching when it comes back to the foreground.
+
+## Continuous integration
+
+`.github/workflows/ci.yml` runs on every pull request and every push to `main`:
+
+- a check that `src/gql` matches the schema and queries (run `npm run codegen` if it fails)
+- type-check, lint and the Jest suite
+- `expo-doctor`, which catches native dependency versions that don't match the SDK
 
 ## Not built yet
 

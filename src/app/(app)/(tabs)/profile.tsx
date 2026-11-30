@@ -8,6 +8,7 @@ import { useAuth } from '@/auth/auth-context';
 import { AppText, Button, Card, confirmAction, Row, Screen, Section } from '@/components/kit';
 import { useIsOnline, usePendingChangeCount } from '@/components/offline-banner';
 import { Fonts, Spacing } from '@/constants/theme';
+import { usePowerMode } from '@/hooks/use-power-mode';
 import { useTheme } from '@/hooks/use-theme';
 import { track } from '@/monitoring/analytics';
 import { isSentryEnabled, triggerTestError } from '@/monitoring/sentry';
@@ -19,6 +20,7 @@ export default function ProfileScreen() {
   const me = useMe();
   const online = useIsOnline();
   const pending = usePendingChangeCount();
+  const power = usePowerMode();
   const [push, setPush] = useState<PushRegistration | null>(null);
   const [registering, setRegistering] = useState(false);
 
@@ -110,6 +112,17 @@ export default function ProfileScreen() {
       </Section>
 
       <Section title="Diagnostics">
+        <Card>
+          <Row style={styles.between}>
+            <AppText variant="label">Power saving</AppText>
+            <AppText>{power.available ? (power.lowPowerMode ? 'On' : 'Off') : 'Unknown'}</AppText>
+          </Row>
+          <AppText variant="caption" muted>
+            {power.available
+              ? 'From the PowerMode native module. While it is on, the app refreshes data less often to save battery.'
+              : 'The PowerMode native module needs a development build; it isn’t in Expo Go or the web preview.'}
+          </AppText>
+        </Card>
         <Card>
           <AppText muted>
             {isSentryEnabled

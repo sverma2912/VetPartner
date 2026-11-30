@@ -1,0 +1,53 @@
+# Runs on every pull request and every push to main.
+# A PR can only be merged with confidence when all of these pass.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# A new push to the same PR cancels the run that is already going.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Types, lint, tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      # Fails if someone changed a GraphQL document or the schema
+      # without regenerating src/gql.
+      - name: Generated GraphQL types are up to date
+        run: |
+          npm run codegen
+          git diff --exit-code -- src/gql
+
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test -- --ci
+
+  doctor:
+    name: Expo doctor
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # Catches native dependency versions that don't match the Expo SDK.
+      - run: npx expo-doctor

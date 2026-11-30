@@ -24,6 +24,8 @@ import { AppState, Platform } from 'react-native';
 
 import { reportError } from '@/monitoring/sentry';
 
+import { addPowerModeListener, isLowPowerModeEnabled } from '../../modules/power-mode';
+
 import { registerMutationDefaults } from './mutations';
 
 const ONE_DAY = 24 * 60 * 60 * 1000;
@@ -42,8 +44,7 @@ export function createQueryClient() {
     }),
     defaultOptions: {
       queries: {
-        // Data is "fresh" for 30s: revisiting a screen inside that window makes no request.
-        staleTime: 30_000,
+        ...queryTimingFor(false),
         // Must be at least as long as the persister's maxAge, or restored data is thrown away.
         gcTime: ONE_DAY,
         retry: 1,
@@ -52,6 +53,25 @@ export function createQueryClient() {
   });
   registerMutationDefaults(client);
   return client;
+}
+
+/**
+ * How eagerly queries refresh. In power-saving mode the app makes fewer requests:
+ * data counts as fresh for 5 minutes instead of 30 seconds, and coming back to the
+ * app no longer triggers a refetch. Pull-to-refresh still works in both modes.
+ */
+export function queryTimingFor(lowPowerMode: boolean) {
+  return lowPowerMode
+    ? { staleTime: 5 * 60_000, refetchOnWindowFocus: false }
+    : { staleTime: 30_000, refetchOnWindowFocus: true };
+}
+
+export function applyPowerMode(client: QueryClient, lowPowerMode: boolean) {
+  const current = client.getDefaultOptions();
+  client.setDefaultOptions({
+    ...current,
+    queries: { ...current.queries, ...queryTimingFor(lowPowerMode) },
+  });
 }
 
 export const queryClient = createQueryClient();
@@ -75,7 +95,17 @@ export function setupOnlineAndFocusManagers() {
   const subscription = AppState.addEventListener('change', (status) => {
     focusManager.setFocused(status === 'active');
   });
-  return () => subscription.remove();
+
+  // Native PowerMode module (modules/power-mode). A no-op where it isn't compiled in.
+  applyPowerMode(queryClient, isLowPowerModeEnabled());
+  const powerSubscription = addPowerModeListener(({ isLowPowerModeEnabled: lowPower }) =>
+    applyPowerMode(queryClient, lowPower),
+  );
+
+  return () => {
+    subscription.remove();
+    powerSubscription.remove();
+  };
 }
 
 /** Run queued mutations, then refresh. Used after the cache is restored from storage. */
