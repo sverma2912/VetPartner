@@ -1,0 +1,10 @@
+# Reusable: start from a clean install and sign in with the demo account.
+appId: com.example.pawportal
+---
+- launchApp:
+    clearState: true
+- tapOn:
+    id: demo-sign-in
+- extendedWaitUntil:
+    visible: "Your pets"
+    timeout: 15000

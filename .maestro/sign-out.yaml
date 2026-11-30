@@ -1,0 +1,13 @@
+# Signing out clears the session and returns to sign-in.
+appId: com.example.pawportal
+name: Sign out
+---
+- runFlow: subflows/sign-in-demo.yaml
+- tapOn: "Profile"
+- scrollUntilVisible:
+    element:
+      id: sign-out
+- tapOn:
+    id: sign-out
+- tapOn: "Sign out"
+- assertVisible: "Try the demo"

@@ -14,15 +14,20 @@ import {
   setupOnlineAndFocusManagers,
 } from '@/api/query-client';
 import { AuthProvider, useAuth } from '@/auth/auth-context';
+import { initSentry, withSentry } from '@/monitoring/sentry';
+import { useScreenTracking } from '@/monitoring/use-screen-tracking';
 import { configureNotifications } from '@/notifications';
 
+// Start error reporting before anything else can fail.
+initSentry();
 SplashScreen.preventAutoHideAsync();
 configureNotifications();
 
-export default function RootLayout() {
+function RootLayout() {
   const colorScheme = useColorScheme();
 
   useEffect(() => setupOnlineAndFocusManagers(), []);
+  useScreenTracking();
 
   return (
     <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
@@ -38,6 +43,8 @@ export default function RootLayout() {
     </ThemeProvider>
   );
 }
+
+export default withSentry(RootLayout);
 
 function RootNavigator() {
   const { status } = useAuth();

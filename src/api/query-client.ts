@@ -13,8 +13,16 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import NetInfo from '@react-native-community/netinfo';
 import { createAsyncStoragePersister } from '@tanstack/query-async-storage-persister';
-import { focusManager, onlineManager, QueryClient } from '@tanstack/react-query';
+import {
+  focusManager,
+  MutationCache,
+  onlineManager,
+  QueryCache,
+  QueryClient,
+} from '@tanstack/react-query';
 import { AppState, Platform } from 'react-native';
+
+import { reportError } from '@/monitoring/sentry';
 
 import { registerMutationDefaults } from './mutations';
 
@@ -24,6 +32,14 @@ export const CACHE_STORAGE_KEY = 'pawportal-query-cache';
 
 export function createQueryClient() {
   const client = new QueryClient({
+    // One place to report every failed request, with the key that failed.
+    queryCache: new QueryCache({
+      onError: (error, query) => reportError(error, { queryKey: query.queryKey }),
+    }),
+    mutationCache: new MutationCache({
+      onError: (error, _variables, _context, mutation) =>
+        reportError(error, { mutationKey: mutation.options.mutationKey }),
+    }),
     defaultOptions: {
       queries: {
         // Data is "fresh" for 30s: revisiting a screen inside that window makes no request.

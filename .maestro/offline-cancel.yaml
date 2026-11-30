@@ -1,0 +1,24 @@
+# Cancel while offline, see it queued, reconnect, see it sync.
+appId: com.example.pawportal
+name: Offline cancel syncs on reconnect
+---
+- runFlow: subflows/sign-in-demo.yaml
+
+- tapOn: "Profile"
+- tapOn: "Simulate offline"
+- tapOn: "Appointments"
+- tapOn:
+    text: "Miso · Dental"
+- tapOn:
+    id: cancel-appointment
+- tapOn: "Cancel appointment"
+- assertVisible: "Cancelled"
+- assertVisible:
+    text: ".*1 change will sync when you reconnect.*"
+
+- back
+- tapOn: "Profile"
+- tapOn: "Simulate offline"
+- extendedWaitUntil:
+    visible: "No changes waiting to sync."
+    timeout: 10000

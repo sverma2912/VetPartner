@@ -21,6 +21,7 @@ import { Platform } from 'react-native';
 import type { Appointment } from '@/api/hooks';
 import { toAppPath } from '@/auth/pending-link';
 import { formatDateTime, reasonLabel } from '@/lib/format';
+import { track } from '@/monitoring/analytics';
 
 const isWeb = Platform.OS === 'web';
 const REMINDER_CHANNEL = 'appointment-reminders';
@@ -103,6 +104,7 @@ export async function scheduleAppointmentReminder(
 
   if (options.inSeconds === undefined && oneHourBefore.getTime() <= Date.now()) return null;
 
+  track('reminder_scheduled', { test: options.inSeconds !== undefined });
   return Notifications.scheduleNotificationAsync({
     content: {
       title: `${appointment.pet.name}: ${reasonLabel(appointment.reason)}`,
@@ -115,7 +117,10 @@ export async function scheduleAppointmentReminder(
 
 function openFromNotification(response: Notifications.NotificationResponse | null | undefined) {
   const url = response?.notification.request.content.data?.url;
-  if (typeof url === 'string') router.push(toAppPath(url) as Href);
+  if (typeof url !== 'string') return;
+  const path = toAppPath(url);
+  track('deep_link_opened', { path, source: 'notification' });
+  router.push(path as Href);
 }
 
 /** Mount once inside the signed-in area: opens the linked screen when a notification is tapped. */

@@ -4,7 +4,7 @@
  */
 import { onlineManager } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
-import { delay, HttpResponse } from 'msw';
+import { HttpResponse } from 'msw';
 
 import { configureApiAuth } from '@/api/client';
 import { queryKeys } from '@/api/keys';
@@ -77,10 +77,15 @@ describe('optimistic cancel', () => {
   }
 
   it('marks the appointment cancelled before the server answers', async () => {
+    // Hold the server's answer until the assertions are done.
+    let release = () => {};
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
     server.use(
       api.mutation('CancelAppointment', async () => {
-        await delay('infinite');
-        return HttpResponse.json({});
+        await held;
+        return HttpResponse.json({ errors: [{ message: 'released at end of test' }] });
       }),
     );
     const { view, statusOf } = await setup();
@@ -89,6 +94,9 @@ describe('optimistic cancel', () => {
 
     await waitFor(() => expect(statusOf()).toBe('CANCELLED'));
     expect(view.result.current.cancel.isPending).toBe(true);
+
+    release();
+    await waitFor(() => expect(view.result.current.cancel.isPending).toBe(false));
   });
 
   it('rolls back when the server refuses', async () => {

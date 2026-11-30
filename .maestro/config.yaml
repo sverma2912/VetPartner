@@ -1,0 +1,5 @@
+# Maestro runs every flow in this folder except subflows/.
+flows:
+  - "*.yaml"
+excludeFlows:
+  - config.yaml

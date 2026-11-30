@@ -8,7 +8,8 @@ export function createTestQueryClient(): QueryClient {
   const client = createQueryClient();
   client.setDefaultOptions({
     queries: { ...client.getDefaultOptions().queries, retry: false, gcTime: Infinity },
-    mutations: { retry: false },
+    // gcTime Infinity: no garbage-collection timers left running after a test ends.
+    mutations: { retry: false, gcTime: Infinity },
   });
   return client;
 }

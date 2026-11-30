@@ -1,0 +1,36 @@
+# Book a dental visit for Biscuit, open it, cancel it.
+appId: com.example.pawportal
+name: Book and cancel an appointment
+tags:
+  - smoke
+---
+- runFlow: subflows/sign-in-demo.yaml
+
+- tapOn:
+    id: book-button
+- tapOn: "Biscuit"
+- tapOn: "Harbour Road Vet, Newtown"
+- tapOn: "Dental"
+# Day labels change daily ("Tue, 1 Dec"), so match the first one by pattern.
+- tapOn:
+    text: "(Mon|Tue|Wed|Thu|Fri|Sat), \d+ \w+"
+    index: 0
+- scrollUntilVisible:
+    element: "14:00"
+- tapOn: "14:00"
+- scrollUntilVisible:
+    element:
+      id: submit-booking
+- tapOn:
+    id: submit-booking
+
+# Back on the Appointments tab, the new booking is listed.
+- extendedWaitUntil:
+    visible: "Biscuit · Dental"
+    timeout: 10000
+- tapOn: "Biscuit · Dental"
+- tapOn:
+    id: cancel-appointment
+# Native confirmation dialog.
+- tapOn: "Cancel appointment"
+- assertVisible: "Cancelled"

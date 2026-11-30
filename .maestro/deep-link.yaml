@@ -1,0 +1,8 @@
+# A link (as in an email, SMS or QR code) opens the right screen.
+appId: com.example.pawportal
+name: Deep link to a pet
+---
+- runFlow: subflows/sign-in-demo.yaml
+- openLink: "pawportal://pet/pet-2"
+- assertVisible: "Miso"
+- assertVisible: "Domestic Shorthair"

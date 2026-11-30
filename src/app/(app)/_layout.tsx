@@ -5,7 +5,10 @@ import { router, Stack, type Href } from 'expo-router';
 import { useEffect } from 'react';
 import { View } from 'react-native';
 
+import { useMe } from '@/api/hooks';
 import { consumePendingLink } from '@/auth/pending-link';
+import { identify, track } from '@/monitoring/analytics';
+import { setMonitoringUser } from '@/monitoring/sentry';
 import { OfflineBanner } from '@/components/offline-banner';
 import { useTheme } from '@/hooks/use-theme';
 import { useNotificationLinks } from '@/notifications';
@@ -19,8 +22,17 @@ export default function AppLayout() {
   // If a deep link arrived before sign-in, open it now.
   useEffect(() => {
     const path = consumePendingLink();
-    if (path) router.push(path as Href);
+    if (!path) return;
+    track('deep_link_opened', { path, source: 'link' });
+    router.push(path as Href);
   }, []);
+
+  // Tie analytics and error reports to the account id (never name or email).
+  const ownerId = useMe().data?.id ?? null;
+  useEffect(() => {
+    identify(ownerId);
+    setMonitoringUser(ownerId);
+  }, [ownerId]);
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.background }}>

@@ -43,7 +43,8 @@
           "color": "#0F766E"
         }
       ],
-      "./plugins/with-phone-call-queries"
+      "./plugins/with-phone-call-queries",
+      "@sentry/react-native"
     ],
     "experiments": {
       "typedRoutes": true,

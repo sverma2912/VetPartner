@@ -99,12 +99,12 @@ Data flow: screen → hook in `api/hooks.ts` → typed document from `gql/` →
 9. Tests (Jest, RNTL, MSW)
 10. Type-check, test run, web preview check, README
 
-## 6. Stretch goals (not in this first build)
+## 6. Stretch goals
 
-- Sentry crash reporting
-- Maestro end-to-end flow (sign in → book → cancel)
-- Analytics events through a small `track()` wrapper (Segment or RudderStack)
-- Braze or Airship in place of plain expo-notifications
+- [x] Sentry crash reporting (`src/monitoring/sentry.ts`), off until a DSN is set
+- [x] Maestro end-to-end flows (`.maestro/`): book and cancel, deep link, offline, sign-out
+- [x] Analytics through a typed `track()` wrapper (`src/monitoring/analytics.ts`), ready for Segment or RudderStack
+- [ ] Braze or Airship in place of plain expo-notifications
 
 ## 7. What "done" looks like
 

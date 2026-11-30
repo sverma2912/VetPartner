@@ -18,6 +18,8 @@ import {
 
 import { configureApiAuth } from '@/api/client';
 import { CACHE_STORAGE_KEY, queryClient } from '@/api/query-client';
+import { identify, track } from '@/monitoring/analytics';
+import { setMonitoringUser } from '@/monitoring/sentry';
 
 import { needsRefresh, refreshSession } from './oidc';
 import { setSignedInForLinks } from './pending-link';
@@ -58,6 +60,9 @@ export function AuthProvider({ children }: PropsWithChildren) {
   }, []);
 
   const signOut = useCallback(async () => {
+    track('sign_out', {});
+    identify(null);
+    setMonitoringUser(null);
     await apply(null);
     // Never leave one user's data behind for the next one.
     queryClient.clear();
@@ -104,15 +109,18 @@ export function AuthProvider({ children }: PropsWithChildren) {
     });
   }, [apply, signOut]);
 
-  const value = useMemo<AuthContextValue>(
-    () => ({
+  const value = useMemo<AuthContextValue>(() => {
+    const signIn = async (session: Session) => {
+      await apply(session);
+      track('sign_in', { method: session.kind });
+    };
+    return {
       ...state,
-      signInWithSession: apply,
-      signInDemo: () => apply({ kind: 'demo', accessToken: 'demo-token' }),
+      signInWithSession: signIn,
+      signInDemo: () => signIn({ kind: 'demo', accessToken: 'demo-token' }),
       signOut,
-    }),
-    [state, apply, signOut],
-  );
+    };
+  }, [state, apply, signOut]);
 
   return <AuthContext value={value}>{children}</AuthContext>;
 }

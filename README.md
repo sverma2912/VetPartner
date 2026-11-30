@@ -76,6 +76,9 @@ A suggested reading order:
 | Config plugin | `plugins/with-phone-call-queries.js` |
 | EAS builds and store release | `eas.json`, [docs/release.md](docs/release.md) |
 | Tests | `src/api/__tests__/`, `src/features/booking/__tests__/`, `src/test/` |
+| Crash and error reporting (Sentry) | `src/monitoring/sentry.ts`, `metro.config.js`, `QueryCache` in `src/api/query-client.ts` |
+| Typed analytics events | `src/monitoring/analytics.ts`, `use-screen-tracking.ts` |
+| End-to-end tests (Maestro) | `.maestro/` |
 
 ## Sign-in with a real identity provider
 
@@ -101,8 +104,46 @@ docs: add release checklist
 
 Before opening a PR, run `npm run typecheck`, `npm run lint` and `npm test`.
 
+## Crash reporting (Sentry)
+
+Sentry is off until you set `EXPO_PUBLIC_SENTRY_DSN` in `.env`. Once it's set:
+
+- native crashes and unhandled JS errors are reported
+- each screen change is recorded as a performance span
+- every failed query or mutation is reported with its key (one hook on the query client)
+- analytics events become breadcrumbs, so a report shows what the user did first
+- **Profile → Diagnostics → Send a test error** checks the whole setup
+
+Readable stack traces in release builds need source maps uploaded during the EAS
+build. Set `SENTRY_ORG`, `SENTRY_PROJECT` and `SENTRY_AUTH_TOKEN` as EAS secrets.
+Reports carry only the account id, never a name or email.
+
+## Analytics
+
+Screens call `track('appointment_booked', { ... })`. Event names and their
+properties are typed in `src/monitoring/analytics.ts`, so a typo is a compile error.
+In development, events are logged to the console. To send them to Segment or
+RudderStack, register that client with `setAnalyticsDestinations()`. No screen
+code changes.
+
+## End-to-end tests (Maestro)
+
+The flows in `.maestro/` drive the real app on a device or emulator:
+
+| Flow | Checks |
+| --- | --- |
+| `book-and-cancel.yaml` | Book a visit, open it, cancel it |
+| `deep-link.yaml` | `pawportal://pet/pet-2` opens Miso |
+| `offline-cancel.yaml` | Cancel offline, see it queued, reconnect, see it sync |
+| `sign-out.yaml` | Sign out returns to sign-in |
+
+To run them, install [Maestro](https://maestro.mobile.dev), start the API, install a
+development build on an emulator, then:
+
+```powershell
+maestro test .maestro
+```
+
 ## Not built yet
 
-These are listed in [PLAN.md](PLAN.md) as stretch goals: Sentry crash reporting,
-Maestro end-to-end tests, an analytics wrapper (Segment or RudderStack), and
-Braze or Airship push.
+Braze or Airship in place of plain expo-notifications.

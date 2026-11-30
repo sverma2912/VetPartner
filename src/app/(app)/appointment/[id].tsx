@@ -1,3 +1,4 @@
+import { onlineManager } from '@tanstack/react-query';
 import * as Linking from 'expo-linking';
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
@@ -17,6 +18,7 @@ import {
 } from '@/components/kit';
 import { useTheme } from '@/hooks/use-theme';
 import { formatDateTime, isUpcoming, reasonLabel, speciesEmoji } from '@/lib/format';
+import { track } from '@/monitoring/analytics';
 import { scheduleAppointmentReminder } from '@/notifications';
 
 export default function AppointmentScreen() {
@@ -106,7 +108,10 @@ export default function AppointmentScreen() {
               message: `${appointment.pet.name}, ${formatDateTime(appointment.startsAt)}`,
               confirmLabel: 'Cancel appointment',
               // Optimistic: the status flips at once; it rolls back if the server refuses.
-              onConfirm: () => cancel.mutate(appointment.id),
+              onConfirm: () => {
+                track('appointment_cancelled', { offline: !onlineManager.isOnline() });
+                cancel.mutate(appointment.id);
+              },
             })
           }
         />

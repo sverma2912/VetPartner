@@ -9,6 +9,8 @@ import { AppText, Button, Card, confirmAction, Row, Screen, Section } from '@/co
 import { useIsOnline, usePendingChangeCount } from '@/components/offline-banner';
 import { Fonts, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { track } from '@/monitoring/analytics';
+import { isSentryEnabled, triggerTestError } from '@/monitoring/sentry';
 import { registerForPushAsync, type PushRegistration } from '@/notifications';
 
 export default function ProfileScreen() {
@@ -51,7 +53,9 @@ export default function ProfileScreen() {
             loading={registering}
             onPress={async () => {
               setRegistering(true);
-              setPush(await registerForPushAsync());
+              const result = await registerForPushAsync();
+              track('push_registered', { ok: result.ok });
+              setPush(result);
               setRegistering(false);
             }}
           />
@@ -101,6 +105,19 @@ export default function ProfileScreen() {
             <AppText variant="caption" muted>
               On web these are ordinary URLs: paste one in the address bar.
             </AppText>
+          ) : null}
+        </Card>
+      </Section>
+
+      <Section title="Diagnostics">
+        <Card>
+          <AppText muted>
+            {isSentryEnabled
+              ? 'Crash reporting is on. Send a test error and it should appear in Sentry within a minute.'
+              : 'Crash reporting is off. Set EXPO_PUBLIC_SENTRY_DSN in .env to turn it on.'}
+          </AppText>
+          {isSentryEnabled ? (
+            <Button title="Send a test error" variant="secondary" onPress={triggerTestError} />
           ) : null}
         </Card>
       </Section>
