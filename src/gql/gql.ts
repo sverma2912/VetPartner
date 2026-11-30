@@ -30,6 +30,7 @@ type Documents = {
     "\n  mutation CancelAppointment($id: ID!) {\n    cancelAppointment(id: $id) {\n      ...AppointmentFields\n    }\n  }\n": typeof types.CancelAppointmentDocument,
     "\n  mutation RegisterPushToken($token: String!) {\n    registerPushToken(token: $token)\n  }\n": typeof types.RegisterPushTokenDocument,
     "\n  mutation UnregisterPushToken($token: String!) {\n    unregisterPushToken(token: $token)\n  }\n": typeof types.UnregisterPushTokenDocument,
+    "\n  mutation CheckInAppointment($id: ID!) {\n    checkInAppointment(id: $id) {\n      ...AppointmentFields\n    }\n  }\n": typeof types.CheckInAppointmentDocument,
 };
 const documents: Documents = {
     "\n  fragment AppointmentFields on Appointment {\n    id\n    startsAt\n    reason\n    notes\n    status\n    pet {\n      id\n      name\n      species\n    }\n    clinic {\n      id\n      name\n      suburb\n      phone\n      timeZone\n    }\n  }\n": types.AppointmentFieldsFragmentDoc,
@@ -48,6 +49,7 @@ const documents: Documents = {
     "\n  mutation CancelAppointment($id: ID!) {\n    cancelAppointment(id: $id) {\n      ...AppointmentFields\n    }\n  }\n": types.CancelAppointmentDocument,
     "\n  mutation RegisterPushToken($token: String!) {\n    registerPushToken(token: $token)\n  }\n": types.RegisterPushTokenDocument,
     "\n  mutation UnregisterPushToken($token: String!) {\n    unregisterPushToken(token: $token)\n  }\n": types.UnregisterPushTokenDocument,
+    "\n  mutation CheckInAppointment($id: ID!) {\n    checkInAppointment(id: $id) {\n      ...AppointmentFields\n    }\n  }\n": types.CheckInAppointmentDocument,
 };
 
 /**
@@ -128,6 +130,10 @@ export function graphql(source: "\n  mutation RegisterPushToken($token: String!)
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  mutation UnregisterPushToken($token: String!) {\n    unregisterPushToken(token: $token)\n  }\n"): (typeof documents)["\n  mutation UnregisterPushToken($token: String!) {\n    unregisterPushToken(token: $token)\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation CheckInAppointment($id: ID!) {\n    checkInAppointment(id: $id) {\n      ...AppointmentFields\n    }\n  }\n"): (typeof documents)["\n  mutation CheckInAppointment($id: ID!) {\n    checkInAppointment(id: $id) {\n      ...AppointmentFields\n    }\n  }\n"];
 
 export function graphql(source: string) {
   return (documents as any)[source] ?? {};

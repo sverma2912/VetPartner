@@ -4,8 +4,22 @@ import { deviceMatchesZone, zoneAbbreviation } from './timezone';
 
 const LOCALE = 'en-AU';
 
-/** Still booked and not yet started. */
+/**
+ * Still ahead, or happening now: booked and not started, or checked in within
+ * the last 30 minutes (the owner is at the clinic). Matches the API's rule.
+ */
 export function isUpcoming(
+  appointment: { status: AppointmentStatus; startsAt: string },
+  now: number = Date.now(),
+): boolean {
+  const start = new Date(appointment.startsAt).getTime();
+  if (appointment.status === 'BOOKED') return start > now;
+  if (appointment.status === 'CHECKED_IN') return start > now - 30 * 60_000;
+  return false;
+}
+
+/** Can still be cancelled or moved: booked, not started, not yet checked in. */
+export function canChange(
   appointment: { status: AppointmentStatus; startsAt: string },
   now: number = Date.now(),
 ): boolean {
@@ -80,6 +94,7 @@ export const reasonLabel = (reason: AppointmentReason) => REASON_LABELS[reason];
 
 const STATUS_LABELS: Record<AppointmentStatus, string> = {
   BOOKED: 'Booked',
+  CHECKED_IN: 'Checked in',
   CANCELLED: 'Cancelled',
   COMPLETED: 'Completed',
 };

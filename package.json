@@ -33,11 +33,13 @@
     "expo-status-bar": "~58.0.5",
     "expo-symbols": "~58.0.5",
     "expo-system-ui": "~58.0.7",
+    "expo-updates": "~58.0.23",
     "expo-web-browser": "~58.1.0",
     "graphql": "^16.15.0",
     "graphql-request": "^7.4.0",
     "jest": "~30.5.2",
     "jest-expo": "~58.0.16",
+    "qrcode": "^1.5.4",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-hook-form": "^7.92.0",
@@ -76,7 +78,9 @@
     "lint": "expo lint",
     "typecheck": "tsc --noEmit",
     "test": "jest",
-    "test:server": "tsx --test server/*.test.ts"
+    "test:server": "tsx --test server/*.test.ts",
+    "update:preview": "eas update --channel preview",
+    "update:production": "eas update --channel production"
   },
   "private": true
 }

@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { GraphQLError } from 'graphql';
 import { createSchema, createYoga } from 'graphql-yoga';
 
+import { isCheckInOpen } from '../src/lib/check-in';
 import { toZonedSlot, zoneAbbreviation, zonedTimeToUtc } from '../src/lib/timezone';
 
 import { handleOidc, oidc } from './oidc-http';
@@ -44,7 +45,7 @@ type AppointmentRow = {
   startsAt: string;
   reason: string;
   notes: string | null;
-  status: 'BOOKED' | 'CANCELLED' | 'COMPLETED';
+  status: 'BOOKED' | 'CHECKED_IN' | 'CANCELLED' | 'COMPLETED';
 };
 
 /** A date `days` from now at the given hour, as ISO text. */
@@ -88,6 +89,12 @@ const clinics: ClinicRow[] = [
   },
 ];
 
+/** `minutes` from now, rounded up to the next 5 minutes, as UTC ISO text. */
+function soon(minutes: number): string {
+  const step = 5 * 60_000;
+  return new Date(Math.ceil((Date.now() + minutes * 60_000) / step) * step).toISOString();
+}
+
 /** `days` from today at `hour`:00 *clinic* time, as UTC ISO text. */
 function at(days: number, hour: number, clinicId: string): string {
   const zone = clinics.find((c) => c.id === clinicId)?.timeZone ?? 'Australia/Sydney';
@@ -97,6 +104,8 @@ function at(days: number, hour: number, clinicId: string): string {
 }
 
 const appointments: AppointmentRow[] = [
+  // Starts in about 20 minutes, so its check-in window is open: scan Harbour Road Vet's code to try it.
+  { id: 'appt-0', petId: 'pet-3', clinicId: 'clinic-1', startsAt: soon(20), reason: 'CHECKUP', notes: null, status: 'BOOKED' },
   { id: 'appt-1', petId: 'pet-1', clinicId: 'clinic-1', startsAt: at(2, 10, 'clinic-1'), reason: 'VACCINATION', notes: 'Annual C5 booster', status: 'BOOKED' },
   // Auckland clinic: shown as NZDT, which is two hours ahead of Sydney.
   { id: 'appt-2', petId: 'pet-2', clinicId: 'clinic-3', startsAt: at(9, 15, 'clinic-3'), reason: 'DENTAL', notes: null, status: 'BOOKED' },
@@ -119,8 +128,10 @@ for (let i = 0; i < 60; i += 1) {
 }
 let nextId = 4;
 
+// Checked-in visits stay in Upcoming until they end: the owner is at the clinic now.
 const isUpcoming = (a: AppointmentRow) =>
-  a.status === 'BOOKED' && new Date(a.startsAt).getTime() > Date.now();
+  (a.status === 'BOOKED' || a.status === 'CHECKED_IN') &&
+  new Date(a.startsAt).getTime() > Date.now() - 30 * 60_000;
 
 /** Newest first; id breaks ties so the order is total and cursors are unambiguous. */
 const newestFirst = (a: AppointmentRow, b: AppointmentRow) =>
@@ -274,6 +285,16 @@ const schema = createSchema({
         if (clash) badInput('That time is already taken. Choose another.');
         row.startsAt = input.startsAt;
         notifyAppointment(row, 'Moved');
+        return row;
+      },
+      checkInAppointment: (_: unknown, { id }: { id: string }) => {
+        const row = appointments.find((a) => a.id === id) ?? notFound('Appointment');
+        if (row.status === 'CHECKED_IN') return row; // scanning twice is harmless
+        if (row.status !== 'BOOKED') badInput('Only booked appointments can be checked in');
+        if (!isCheckInOpen(row.startsAt)) {
+          badInput('Check-in opens an hour before your appointment');
+        }
+        row.status = 'CHECKED_IN';
         return row;
       },
       registerPushToken: (_: unknown, { token }: { token: string }) => {

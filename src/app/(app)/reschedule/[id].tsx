@@ -20,7 +20,7 @@ import { toStartsAt, TIME_SLOTS, upcomingDays } from '@/features/booking/schema'
 import { makeSlotSchema, toSlot, type SlotValues } from '@/features/booking/slot';
 import { deviceMatchesZone, zoneAbbreviation } from '@/lib/timezone';
 import { useTheme } from '@/hooks/use-theme';
-import { formatDateTime, isUpcoming, reasonLabel } from '@/lib/format';
+import { canChange, formatDateTime, reasonLabel } from '@/lib/format';
 import { closeOr } from '@/lib/navigation';
 import { track } from '@/monitoring/analytics';
 
@@ -57,7 +57,7 @@ export default function RescheduleScreen() {
 
   if (isPending) return <LoadingView />;
   if (!appointment) return <MessageView title="Appointment not found" />;
-  if (!isUpcoming(appointment)) {
+  if (!canChange(appointment)) {
     return <MessageView title="This appointment can’t be moved" body="Only upcoming bookings can be rescheduled." />;
   }
 

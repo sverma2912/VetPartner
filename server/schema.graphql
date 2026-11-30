@@ -12,6 +12,8 @@ enum Species {
 
 enum AppointmentStatus {
   BOOKED
+  "The owner scanned the clinic's QR code on arrival."
+  CHECKED_IN
   CANCELLED
   COMPLETED
 }
@@ -141,6 +143,11 @@ type Mutation {
   bookAppointment(input: BookAppointmentInput!): Appointment!
   cancelAppointment(id: ID!): Appointment!
   rescheduleAppointment(input: RescheduleAppointmentInput!): Appointment!
+  """
+  Mark the owner as arrived. Only for a booked appointment, from 60 minutes
+  before it starts until 30 minutes after.
+  """
+  checkInAppointment(id: ID!): Appointment!
   addPet(input: AddPetInput!): Pet!
   setPetPhoto(input: SetPetPhotoInput!): Pet!
   "Store this device's Expo push token so the server can notify it."

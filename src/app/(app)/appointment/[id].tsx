@@ -17,7 +17,8 @@ import {
   Screen,
 } from '@/components/kit';
 import { useTheme } from '@/hooks/use-theme';
-import { formatDateTime, isUpcoming, reasonLabel, speciesEmoji } from '@/lib/format';
+import { isCheckInOpen } from '@/lib/check-in';
+import { canChange, formatDateTime, reasonLabel, speciesEmoji } from '@/lib/format';
 import { track } from '@/monitoring/analytics';
 import { scheduleAppointmentReminder } from '@/notifications';
 
@@ -44,7 +45,7 @@ export default function AppointmentScreen() {
     return <MessageView title="Appointment not found" body="This link may be out of date." />;
   }
 
-  const canCancel = isUpcoming(appointment);
+  const canCancel = canChange(appointment);
 
   return (
     <Screen refreshing={isRefetching} onRefresh={() => void refetch()}>
@@ -60,6 +61,18 @@ export default function AppointmentScreen() {
         <AppText>{formatDateTime(appointment.startsAt, appointment.clinic.timeZone)}</AppText>
         {appointment.notes ? <AppText muted>{appointment.notes}</AppText> : null}
       </Card>
+
+      {appointment.status === 'CHECKED_IN' ? (
+        <Card>
+          <AppText variant="heading">✅ You’re checked in</AppText>
+          <AppText muted>Take a seat. The team knows you’re here.</AppText>
+        </Card>
+      ) : appointment.status === 'BOOKED' && isCheckInOpen(appointment.startsAt) ? (
+        <Card>
+          <AppText variant="heading">At the clinic?</AppText>
+          <AppText muted>Scan the QR code at reception to check in.</AppText>
+        </Card>
+      ) : null}
 
       <Card>
         <AppText variant="heading">{appointment.clinic.name}</AppText>

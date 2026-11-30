@@ -174,3 +174,11 @@ export const UnregisterPushTokenMutation = graphql(`
     unregisterPushToken(token: $token)
   }
 `);
+
+export const CheckInAppointmentMutation = graphql(`
+  mutation CheckInAppointment($id: ID!) {
+    checkInAppointment(id: $id) {
+      ...AppointmentFields
+    }
+  }
+`);

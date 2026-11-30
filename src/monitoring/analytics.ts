@@ -21,6 +21,7 @@ export type AnalyticsEvents = {
   appointment_cancelled: { offline: boolean };
   appointment_rescheduled: { offline: boolean };
   pet_added: { species: string };
+  checked_in: Record<string, never>;
   reminder_scheduled: { test: boolean };
   push_registered: { ok: boolean };
   deep_link_opened: { path: string; source: 'link' | 'notification' };

@@ -9,7 +9,12 @@ import { AppText, Badge, Card, Row } from './kit';
 
 export function StatusBadge({ appointment }: { appointment: Appointment }) {
   if (isPendingSync(appointment)) return <Badge label="Waiting to sync" tone="warn" />;
-  const tone = appointment.status === 'BOOKED' ? 'good' : appointment.status === 'CANCELLED' ? 'bad' : 'neutral';
+  const tone =
+    appointment.status === 'BOOKED' || appointment.status === 'CHECKED_IN'
+      ? 'good'
+      : appointment.status === 'CANCELLED'
+        ? 'bad'
+        : 'neutral';
   return <Badge label={statusLabel(appointment.status)} tone={tone} />;
 }
 

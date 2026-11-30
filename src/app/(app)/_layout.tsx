@@ -14,6 +14,7 @@ import { ScreenErrorBoundary } from '@/components/error-boundary';
 import { OfflineBanner } from '@/components/offline-banner';
 import { useTheme } from '@/hooks/use-theme';
 import { useNotificationLinks } from '@/notifications';
+import { UpdateBanner } from '@/updates/update-banner';
 
 // Every screen in the signed-in area gets this boundary; navigation chrome stays mounted.
 // (unstable_: the API name may change in a future Expo Router release.)
@@ -58,11 +59,14 @@ export default function AppLayout() {
           <Stack.Screen name="appointment/[id]" options={{ title: 'Appointment' }} />
           <Stack.Screen name="book" options={{ title: 'Book appointment', presentation: 'modal' }} />
           <Stack.Screen name="pet/new" options={{ title: 'Add a pet', presentation: 'modal' }} />
+          <Stack.Screen name="check-in" options={{ title: 'Check in', presentation: 'modal' }} />
+          <Stack.Screen name="clinic-codes" options={{ title: 'Reception QR codes' }} />
           <Stack.Screen
             name="reschedule/[id]"
             options={{ title: 'Reschedule', presentation: 'modal' }}
           />
         </Stack>
+        <UpdateBanner />
         <OfflineBanner />
       </View>
     </AppLockProvider>

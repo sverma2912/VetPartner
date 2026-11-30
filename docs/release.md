@@ -76,13 +76,33 @@ iOS builds go to TestFlight first. Android builds go to the track you choose (st
 internal testing). The first Android upload to a new Play app has to be done by hand in
 the Play Console.
 
-## 7. Over-the-air updates (optional)
+## 7. Over-the-air updates
 
-JS-only fixes can ship without a store review:
+JavaScript and asset changes can ship without a store review. One-time setup, after
+`eas init`:
 
 ```powershell
-npx eas-cli@latest update --channel production --message "Fix booking time zone"
+npx eas-cli@latest update:configure
 ```
+
+This adds the update URL to the app config. Then, to publish:
+
+```powershell
+npm run update:preview -- --message "Fix booking time zone"
+```
+
+How it's set up:
+
+- **Channels:** each build profile in `eas.json` has its own channel (`development`,
+  `preview`, `production`), so an update sent to preview never reaches store users.
+- **Compatibility:** `runtimeVersion` uses the `fingerprint` policy, a hash of the native
+  project. Change native code (a new native package, or `modules/power-mode`) and the
+  fingerprint changes, so old builds don't receive JS that needs the new native code. That
+  change needs a new store build.
+- **In the app:** `src/updates/update-banner.tsx` checks when the app comes to the foreground
+  (at most every 30 minutes) and downloads in the background. It offers **Restart** rather
+  than reloading by itself, and the update applies on the next launch anyway.
+- **Rolling back:** `npx eas-cli@latest update:rollback` re-publishes the previous update.
 
 ## Release checklist
 

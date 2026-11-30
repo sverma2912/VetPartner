@@ -14,6 +14,7 @@ import type {
 import { gqlRequest } from './client';
 import {
   AppointmentHistoryQuery,
+  CheckInAppointmentMutation,
   AppointmentQuery,
   AppointmentsQuery,
   ClinicsQuery,
@@ -155,5 +156,26 @@ export function useAppointmentHistory() {
     // each with the cursor from the freshly fetched page before it, so pages never
     // overlap or skip rows. (maxPages would cap that, but it drops the oldest page,
     // which only works with getPreviousPageParam; this list only pages forwards.)
+  });
+}
+
+/**
+ * Check-in is online-only, like photo upload: queued offline, it would reach the
+ * clinic after the owner had already been waiting. networkMode 'always' fails at
+ * once instead, and the screen tells them to let reception know.
+ */
+export function useCheckIn() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationKey: mutationKeys.checkIn,
+    networkMode: 'always',
+    mutationFn: async (id: string) => (await gqlRequest(CheckInAppointmentMutation, { id })).checkInAppointment,
+    onSuccess: (appointment) => {
+      client.setQueryData<Appointment[]>(queryKeys.appointments.list(), (old) =>
+        old?.map((a) => (a.id === appointment.id ? appointment : a)),
+      );
+      client.setQueryData(queryKeys.appointments.detail(appointment.id), appointment);
+      void client.invalidateQueries({ queryKey: queryKeys.appointments.all });
+    },
   });
 }

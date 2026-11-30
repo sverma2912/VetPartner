@@ -9,6 +9,8 @@ extra routing code:
 | `pawportal://appointment/appt-1` | Appointment detail |
 | `pawportal://pet/pet-2` | Pet detail |
 | `pawportal://book?petId=pet-1` | Booking form, with Biscuit preselected |
+| `pawportal://book?clinicId=clinic-3` | Booking form, with the Auckland clinic preselected |
+| `pawportal://check-in?clinic=clinic-1` | Check-in at Harbour Road Vet (the reception QR code) |
 
 On web the same paths are ordinary URLs, such as `http://localhost:8081/pet/pet-2`.
 
@@ -19,8 +21,11 @@ On web the same paths are ordinary URLs, such as `http://localhost:8081/pet/pet-
   web page if not. That needs a domain you control, with an
   `apple-app-site-association` file and an `assetlinks.json` file on it, plus
   `ios.associatedDomains` and `android.intentFilters` in the app config.
-- **QR code:** the code just encodes the link. Any QR generator works. Scanning it with
-  the phone camera opens the app.
+- **QR code:** the code just encodes the link, and scanning it with the phone camera opens
+  the app. Each clinic prints one code at reception (Profile → Diagnostics → **Reception QR
+  codes** shows them). The link names only the clinic: which booking to check in is worked
+  out on the phone, so one printed code works for everyone and reveals nobody's bookings.
+  The app draws codes itself (`src/components/qr-code.tsx`), with no native module.
 - **Push notification:** the payload carries `data.url`. When the user taps it,
   `useNotificationLinks()` in `src/notifications/index.ts` navigates there.
 

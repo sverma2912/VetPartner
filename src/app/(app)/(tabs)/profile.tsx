@@ -1,5 +1,6 @@
 import { onlineManager } from '@tanstack/react-query';
 import * as Linking from 'expo-linking';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { Platform, StyleSheet, Switch, View } from 'react-native';
 
@@ -150,6 +151,11 @@ export default function ProfileScreen() {
           {isSentryEnabled ? (
             <Button title="Send a test error" variant="secondary" onPress={triggerTestError} />
           ) : null}
+          <Button
+            title="Reception QR codes (check-in demo)"
+            variant="secondary"
+            onPress={() => router.push('/clinic-codes')}
+          />
           <Button
             testID="simulate-crash"
             title="Simulate a screen crash"

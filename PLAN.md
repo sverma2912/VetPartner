@@ -123,6 +123,8 @@ Data flow: screen → hook in `api/hooks.ts` → typed document from `gql/` →
 - [x] Demo OpenID Connect provider in the mock API: PKCE, rotating refresh tokens, revocation; API enforces tokens
 - [x] Clinic time zones (bug fix): times booked and shown in the clinic's zone, DST-safe
 - [x] Clinic finder: search, distance sorting with foreground location, call, directions, book here
+- [x] QR check-in at reception: deep link from a clinic code, check-in window rules shared with the API
+- [x] Over-the-air updates: channels per build profile, fingerprint runtime version, restart prompt
 
 ## 8. What "done" looks like
 

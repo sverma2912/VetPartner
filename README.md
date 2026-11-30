@@ -76,6 +76,9 @@ Push notifications, SecureStore and native deep links need a development build
     Auckland time, labelled NZDT when your device is in another zone.
 14. **Find a clinic:** the **Clinics** tab searches by name or suburb, sorts by distance
     if you allow location, and opens calls and directions.
+15. **QR check-in:** Profile → Diagnostics → **Reception QR codes**. Scan Harbour Road Vet's
+    code with a phone (or press **Open as if scanned**) to check in Clover, whose demo visit
+    starts about 20 minutes after the API starts.
 
 ## Where to look, concept by concept
 
@@ -107,6 +110,8 @@ A suggested reading order:
 | Time zones: book and show times in the clinic's zone | `src/lib/timezone.ts`, `makeBookingSchema` in `src/features/booking/schema.ts`, `formatDateTime` |
 | Location permission, distance sorting, maps links | `src/app/(app)/(tabs)/clinics.tsx`, `src/lib/geo.ts` |
 | Throwing away cached data when its shape changes | `buster` in `src/api/query-client.ts` |
+| QR codes drawn without native code; check-in deep link | `src/lib/qr.ts`, `src/components/qr-code.tsx`, `src/app/(app)/check-in.tsx`, `src/lib/check-in.ts` |
+| Over-the-air updates, channels, runtime fingerprint | `src/updates/update-banner.tsx`, `app.json`, `eas.json`, [docs/release.md](docs/release.md) |
 | Biometric app lock and app-switcher privacy | `src/auth/app-lock.tsx`, `src/features/settings/app-lock-setting.tsx` |
 | Accessibility: names, roles, hidden decoration, contrast | `Button` in `src/components/kit.tsx`, tab options, `appointment-card.tsx`, `inputBorder` in `src/constants/theme.ts` |
 | OAuth 2.0 + PKCE, token storage, refresh | `src/auth/oidc.ts`, `src/auth/auth-context.tsx`, `src/auth/storage.ts` |

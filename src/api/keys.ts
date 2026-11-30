@@ -24,4 +24,5 @@ export const mutationKeys = {
   cancelAppointment: ['appointments', 'cancel'] as const,
   rescheduleAppointment: ['appointments', 'reschedule'] as const,
   addPet: ['pets', 'add'] as const,
+  checkIn: ['appointments', 'check-in'] as const,
 };
